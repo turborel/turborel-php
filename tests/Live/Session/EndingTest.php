@@ -9,10 +9,13 @@ use PHPUnit\Framework\Attributes\CoversNamespace;
 use PHPUnit\Framework\Attributes\Test;
 use Turborel\Internal\Codec\Reply\Error;
 use Turborel\Internal\Codec\Request\Query;
+use Turborel\Internal\Session\Ending;
+use Turborel\Pdo\Connection as PdoConnection;
 use Turborel\Session\Connection;
 use Turborel\Session\Target;
 use Turborel\Session\Timeouts;
 use Turborel\Session\Trust;
+use Turborel\Tests\Server\LiveServer;
 use Turborel\Tests\Support\LiveTestCase;
 use Turborel\TurborelException;
 use Turborel\Value\Exact;
@@ -27,6 +30,8 @@ use Turborel\Value\Exact;
 #[CoversNamespace('Turborel\Value')]
 #[CoversNamespace('Turborel\Type')]
 #[CoversClass(TurborelException::class)]
+#[CoversNamespace('Turborel\Pdo')]
+#[CoversNamespace('Turborel\Settings')]
 final class EndingTest extends LiveTestCase
 {
     /** The rows of the table a long statement crosses with itself. */
@@ -36,29 +41,44 @@ final class EndingTest extends LiveTestCase
     private const string LONG = 'SELECT COUNT(*) FROM LONG A, LONG B, LONG C WHERE A.N + B.N + C.N > 0';
 
     /**
-     * Verifies: [PROTOCOL Terminate 'X'] [CLIENT Connecting]: Terminate ends
-     * the session, its transaction committed as SESSION.COMMIT_AT_END, ON,
-     * says; a commit that fails then, of a deferred constraint not
-     * satisfied, gives its failure (SQLSTATE 40002); the connection is lost
-     * after it.
+     * Verifies: [CLIENT Connecting] [PROTOCOL Terminate 'X'] [DESIGN] D2:
+     * a connection closed with a transaction open rolls it back first,
+     * whatever SESSION.COMMIT_AT_END says, by `terminate`, by being let go
+     * of, and as the standard interface's connection let go of: another
+     * session sees nothing of it; one with none open commits nothing more.
+     * Terminate alone, with a transaction open, commits it as
+     * SESSION.COMMIT_AT_END, ON, says, and a commit that fails then, of a
+     * deferred constraint not satisfied, gives its failure (SQLSTATE 40002).
      *
-     * @throws TurborelException never from the statements before Terminate
+     * @throws TurborelException never from the statements before the close
      */
     #[Test]
-    public function terminateCommitsOrGivesTheFailingCommit(): void
+    public function aConnectionClosedRollsItsTransactionBack(): void
     {
-        $connection = self::owner();
-        $connection->query('CREATE TABLE KEPT (N INTEGER)');
-        $connection->query('INSERT INTO KEPT VALUES (7)');
-        $connection->terminate();
-        self::assertTrue($connection->isLost());
         $check = self::owner();
-        self::assertCount(1, $check->query('SELECT N FROM KEPT')->rows);
+        $check->query('CREATE TABLE KEPT (N INTEGER)');
+        $check->query('COMMIT');
+        $closed = self::owner();
+        $closed->query('INSERT INTO KEPT VALUES (1)');
+        $closed->terminate();
+        self::assertTrue($closed->isLost());
+        $dropped = self::owner();
+        $dropped->query('INSERT INTO KEPT VALUES (2)');
+        unset($dropped);
+        $pdo = new PdoConnection('turborel://ann@127.0.0.1:' . LiveServer::PORT . '/?tls_mode=disable');
+        $pdo->beginTransaction();
+        $pdo->exec('INSERT INTO KEPT VALUES (3)');
+        unset($pdo);
+        $committed = self::owner();
+        $committed->setAutocommit(true);
+        $committed->query('INSERT INTO KEPT VALUES (4)');
+        $committed->terminate();
+        self::assertSame([['4']], array_map(static fn(array $row): array => [($row[0] ?? null) instanceof Exact ? $row[0]->units : ''], $check->query('SELECT N FROM KEPT')->rows));
         $check->query('CREATE TABLE PARENT (ID INTEGER PRIMARY KEY)');
         $check->query('CREATE TABLE CHILD (P INTEGER REFERENCES PARENT (ID) DEFERRABLE INITIALLY DEFERRED)');
         $check->query('COMMIT');
         $check->query('INSERT INTO CHILD VALUES (5)');
-        self::assertFailure('40002', -913, $check->terminate(...));
+        self::assertFailure('40002', -913, static fn() => Ending::terminate($check->wire(), 5.0));
     }
 
     /**

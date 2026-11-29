@@ -124,6 +124,12 @@ final class Wire
         }
     }
 
+    /** Whether the connection is lost, or ended. */
+    public function isLost(): bool
+    {
+        return $this->lost !== null;
+    }
+
     /** Keeps `$failure`, as the connection's if it ends the connection, and gives it back. */
     public function failed(TurborelException $failure): TurborelException
     {

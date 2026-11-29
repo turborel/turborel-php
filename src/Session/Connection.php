@@ -547,23 +547,28 @@ final class Connection
     }
 
     /**
-     * Ends the session, its transaction as SESSION.COMMIT_AT_END says, and
-     * waits for the server to close: at most the read timeout, else 60
-     * seconds, on a stream the driver bounds; as its maker set it on a
-     * stream given to `open`. A Notice or a Status before it is read past,
-     * and a commit that fails gives its failure [CLIENT Connecting].
+     * Closes the connection: an open transaction rolled back first, whatever SESSION.COMMIT_AT_END says, then the session
+     * ended, waiting for the close at most the read timeout, else 60 seconds; on a stream given to `open`, as its maker set
+     * it. A connection let go of, as at the script's end, closes so too.
      *
-     * @throws TurborelException the failing commit's failure, or SQLSTATE 08006 if the server answers otherwise
+     * @throws TurborelException the ROLLBACK's failure, the connection kept; SQLSTATE 08006 if the server answers otherwise
      */
     public function terminate(): void
     {
-        Ending::terminate($this->wire, $this->timeouts === null ? null : ($this->timeouts->read ?? Timeouts::TERMINATE_WITHIN));
+        Ending::close($this->wire, $this->timeouts === null ? null : ($this->timeouts->read ?? Timeouts::TERMINATE_WITHIN));
     }
+
+    /** Closes the connection as `terminate` does, if it is open, any failure passed over. */
+    public function __destruct()
+    {
+        Ending::dropped($this->wire, $this->timeouts === null ? null : ($this->timeouts->read ?? Timeouts::TERMINATE_WITHIN));
+    }
+
 
     /** Its routine debugger, with `debugger` granted *(extension)* [CLIENT Debugging routines]. */
     public function debugger(): Debugger
     {
-        return new Debugger($this->wire);
+        return new Debugger($this->wire, $this);
     }
 
     /**
@@ -584,11 +589,7 @@ final class Connection
         $this->wire->compressFrom = $this->has(Capability::COMPRESSION) ? $compressFrom : null;
     }
 
-    /**
-     * Its state as var_dump() shows it: where it was made to, as whom, whether lost; never its cancel key (RULES.md R-SAFE-4).
-     *
-     * @return array<string, mixed>
-     */
+    /** @return array<string, mixed> its state as var_dump() shows it: where it was made to, as whom, whether lost; never its cancel key (RULES.md R-SAFE-4) */
     public function __debugInfo(): array
     {
         return ['target' => (string) $this->target, 'authorization' => $this->authorization, 'lost' => $this->isLost()];

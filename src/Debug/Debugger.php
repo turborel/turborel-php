@@ -11,6 +11,7 @@ use Turborel\Internal\Session\Control;
 use Turborel\Internal\Session\Wire;
 use Turborel\Internal\Statements\Results;
 use Turborel\Session\Capability;
+use Turborel\Session\Connection;
 use Turborel\TurborelException;
 
 /**
@@ -28,11 +29,17 @@ use Turborel\TurborelException;
 final class Debugger
 {
     /**
-     * The debugger of the connection of `$wire`.
+     * The debugger of the connection of `$wire`, kept open by `$connection` as long as the debugger is held.
      *
      * @internal
      */
-    public function __construct(private readonly Wire $wire) {}
+    public function __construct(private readonly Wire $wire, private readonly ?Connection $connection = null) {}
+
+    /** The connection it debugs from, if it was given one. */
+    public function connection(): ?Connection
+    {
+        return $this->connection;
+    }
 
     /**
      * This connection's ID, as INFORMATION_SCHEMA.CONNECTIONS shows it: what a debugger attaches to its session by, a u64.

@@ -29,7 +29,8 @@ procedures' OUT and INOUT parameters, columns' declared types, large
 objects, bulk copy, by column where the server grants it, import and
 export, settings from a URI, the
 environment and service and password files, several servers, pipelines
-and pools, and the routine debugger *(extension)*.
+and pools, and the routine debugger *(extension)*. A connection closed
+with a transaction open rolls it back first, as PDO's does.
 
 The driver was built in milestones, M0 to M8, and every one is done.
 [CONFORMANCE.md](CONFORMANCE.md) shows what is done, row by row, and

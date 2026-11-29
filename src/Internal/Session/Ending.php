@@ -12,6 +12,7 @@ use Turborel\Internal\Codec\Reply\Pong;
 use Turborel\Internal\Codec\Reply\Status;
 use Turborel\Internal\Codec\Request\Terminate;
 use Turborel\Internal\ConnectionFailure;
+use Turborel\Internal\Statements\Querying;
 use Turborel\TurborelException;
 
 /**
@@ -24,6 +25,46 @@ use Turborel\TurborelException;
  */
 final class Ending
 {
+    /**
+     * Closes the connection over `$wire`, as PDO and every database API expect: a transaction open rolled back first,
+     * whatever SESSION.COMMIT_AT_END says, then the session ended as `terminate` ends it. A ROLLBACK that fails losing
+     * the connection is no matter, as nothing then commits.
+     *
+     * @throws TurborelException the ROLLBACK's failure, the connection kept, its transaction open; Terminate's
+     */
+    public static function close(Wire $wire, ?float $within): void
+    {
+        if ($wire->active && !$wire->copying && $wire->lost === null) {
+            try {
+                (new Querying($wire, false))->query('ROLLBACK');
+            } catch (TurborelException $failure) {
+                if (!$wire->isLost()) {
+                    throw $failure;
+                }
+
+                return;
+            }
+        }
+        if (!$wire->isLost()) {
+            self::terminate($wire, $within);
+        }
+    }
+
+    /**
+     * Closes the connection over `$wire` as `close` does, as a connection let go of is: any failure passed over, the stream
+     * closed whatever came, so no transaction is ever committed by Terminate.
+     */
+    public static function dropped(Wire $wire, ?float $within): void
+    {
+        try {
+            self::close($wire, $within);
+        } catch (TurborelException) {
+            // The ROLLBACK, or Terminate, failed: the stream is closed with no Terminate.
+        } finally {
+            $wire->stream->close();
+        }
+    }
+
     /**
      * Ends the session over `$wire`, waiting at most `$within` seconds for the server to close, or as its stream's maker set
      * it if none.

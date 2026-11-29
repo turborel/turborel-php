@@ -50,7 +50,9 @@ the rows it inserted, updated, deleted or merged, or a query returned.
 Each statement is its own transaction, as PDO's autocommit makes it,
 until `beginTransaction` begins one that lasts until `commit` or
 `rollBack`; with ATTR_AUTOCOMMIT false, statements make a transaction
-`commit` ends. `inTransaction` says whether one is active.
+`commit` ends. `inTransaction` says whether one is active. A connection
+let go of with a transaction open rolls it back, as PDO's does, before
+its session ends.
 `lastInsertId` gives the last identity value an INSERT generated, as SQL
 writes it. `quote` writes a string as a literal.
 
