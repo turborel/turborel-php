@@ -28,6 +28,7 @@ final class Connection
     public function errorCode(): string;
     public function errorInfo(): array;
     public function client(): Turborel\Session\Connection;
+    public function close(): void;
 }
 ```
 
@@ -50,9 +51,10 @@ the rows it inserted, updated, deleted or merged, or a query returned.
 Each statement is its own transaction, as PDO's autocommit makes it,
 until `beginTransaction` begins one that lasts until `commit` or
 `rollBack`; with ATTR_AUTOCOMMIT false, statements make a transaction
-`commit` ends. `inTransaction` says whether one is active. A connection
-let go of with a transaction open rolls it back, as PDO's does, before
-its session ends.
+`commit` ends. `inTransaction` says whether one is active. `close`, a
+driver's extension of PDO, closes the connection, and a connection let
+go of closes so too: a transaction open is rolled back, as PDO's is,
+before its session ends.
 `lastInsertId` gives the last identity value an INSERT generated, as SQL
 writes it. `quote` writes a string as a literal.
 

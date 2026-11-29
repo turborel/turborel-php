@@ -29,8 +29,10 @@ procedures' OUT and INOUT parameters, columns' declared types, large
 objects, bulk copy, by column where the server grants it, import and
 export, settings from a URI, the
 environment and service and password files, several servers, pipelines
-and pools, and the routine debugger *(extension)*. A connection closed
-with a transaction open rolls it back first, as PDO's does.
+and pools, and the routine debugger *(extension)*. Closing a connection,
+by `disconnect` or the standard interface's `close`, or letting it go,
+rolls back a transaction open first, as PDO's does; `terminate` ends the
+session as the server's SESSION.COMMIT_AT_END says.
 
 The driver was built in milestones, M0 to M8, and every one is done.
 [CONFORMANCE.md](CONFORMANCE.md) shows what is done, row by row, and

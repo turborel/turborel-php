@@ -88,6 +88,17 @@ final class Connection
         return $this->client;
     }
 
+    /**
+     * Closes the connection, a driver's extension of the standard interface: an open transaction rolled back first, as
+     * PDO's is when its connection closes, then the session ended. Letting it go closes it so too.
+     *
+     * @throws TurborelException the ROLLBACK's failure, the connection kept; SQLSTATE 08006 if the server answers otherwise
+     */
+    public function close(): void
+    {
+        $this->client->disconnect();
+    }
+
     /** The routine debugger of its low-level connection, a driver's extension of the standard interface, with `debugger` granted *(extension)* [CLIENT Debugging routines]. */
     public function debugger(): Debugger
     {

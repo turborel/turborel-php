@@ -127,14 +127,19 @@ echo $connection->setting('SESSION.TIME_ZONE'), PHP_EOL;
 
 ## Ending a connection
 
-`terminate` closes the connection. A transaction still open is rolled
-back first, whatever the server's SESSION.COMMIT_AT_END says, so work
-never committed is never kept; then the session ends, and the driver
-waits for the server to close, at most the read timeout, else 60
-seconds; on a stream the program opened, as the program bounded it. A
-connection let go of, unset or at the script's end, closes so too, and
-so does the standard interface's, as PDO's rolls an open transaction
-back.
+`terminate` ends the session, its transaction committed or rolled back
+as SESSION.COMMIT_AT_END says, ON by default, and waits for the server
+to close, at most the read timeout, else 60 seconds; on a stream the
+program opened, as the program bounded it. A commit that fails then, as
+of a deferred constraint not satisfied, gives its failure, SQLSTATE
+40002.
+
+`disconnect` closes the connection instead: a transaction still open is
+rolled back first, whatever SESSION.COMMIT_AT_END says, so work never
+committed is never kept, then the session ends as `terminate` ends it.
+A connection let go of, unset or at the script's end, is closed so, and
+so is the standard interface's, by its `close` or let go of, as PDO's
+rolls an open transaction back.
 
 `canceller()` gives what cancels the statement a connection runs: a new
 connection to the same server, made as the first was, which sends the

@@ -547,18 +547,24 @@ final class Connection
     }
 
     /**
-     * Closes the connection: an open transaction rolled back first, whatever SESSION.COMMIT_AT_END says, then the session
-     * ended, waiting for the close at most the read timeout, else 60 seconds; on a stream given to `open`, as its maker set
-     * it. A connection let go of, as at the script's end, closes so too.
-     *
-     * @throws TurborelException the ROLLBACK's failure, the connection kept; SQLSTATE 08006 if the server answers otherwise
+     * Ends the session, its transaction as SESSION.COMMIT_AT_END says, waiting for the close at most the read timeout, else 60 seconds; on a stream given to `open`, as its maker set it.
+     * @throws TurborelException a failing commit's failure, or SQLSTATE 08006 if the server answers otherwise
      */
     public function terminate(): void
+    {
+        Ending::terminate($this->wire, $this->timeouts === null ? null : ($this->timeouts->read ?? Timeouts::TERMINATE_WITHIN));
+    }
+
+    /**
+     * Closes the connection, an open transaction rolled back first, whatever SESSION.COMMIT_AT_END says, then the session ended as `terminate` ends it, as a connection let go of closes (`close` closes a cursor).
+     * @throws TurborelException the ROLLBACK's failure, the connection kept, or Terminate's
+     */
+    public function disconnect(): void
     {
         Ending::close($this->wire, $this->timeouts === null ? null : ($this->timeouts->read ?? Timeouts::TERMINATE_WITHIN));
     }
 
-    /** Closes the connection as `terminate` does, if it is open, any failure passed over. */
+    /** Closes the connection as `disconnect` does, if it is open, any failure passed over. */
     public function __destruct()
     {
         Ending::dropped($this->wire, $this->timeouts === null ? null : ($this->timeouts->read ?? Timeouts::TERMINATE_WITHIN));
@@ -571,11 +577,7 @@ final class Connection
         return new Debugger($this->wire, $this);
     }
 
-    /**
-     * The connection's frames, for the layers over it.
-     *
-     * @internal
-     */
+    /** @internal the connection's frames, for the layers over it */
     public function wire(): Wire
     {
         return $this->wire;

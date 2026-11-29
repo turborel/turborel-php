@@ -60,7 +60,8 @@ rolls back, and `close` commits.
 ## Ending a session
 
 A reset rolls the session's transaction back, and the server tells so
-by notice 01T01. `terminate`, or a connection let go of, rolls an open
-transaction back before the session ends, whatever
-SESSION.COMMIT_AT_END says
+by notice 01T01. `terminate` ends the transaction as
+SESSION.COMMIT_AT_END says, committed by default; `disconnect`, or a
+connection let go of, rolls an open transaction back before the session
+ends, whatever SESSION.COMMIT_AT_END says
 ([Connecting](02-connecting.md#ending-a-connection)).

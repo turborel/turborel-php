@@ -34,6 +34,7 @@ final class Connection
     public function reset(): void;
     public function changeUser(string $user, Mechanism $mechanism): void;
     public function terminate(): void;
+    public function disconnect(): void;
 }
 ```
 
@@ -67,11 +68,14 @@ describes it with the rest of a session's statements. `setReadTimeout` bounds ea
 read and write from then on, `setMaxBody` the longest reply taken, 16
 MiB by default. A connection lost, `isLost`, takes no more requests.
 
-`terminate` closes the connection: a transaction open is rolled back
-first, whatever SESSION.COMMIT_AT_END says, as every database API
-expects, then the session ends and the server closes. A connection let
-go of, as at the end of the script, closes so too, any failure passed
-over.
+`terminate` ends the session, its transaction committed or rolled back
+as SESSION.COMMIT_AT_END says, ON by default; a commit that fails then
+gives its failure. `disconnect` closes the connection: a transaction
+open is rolled back first, whatever SESSION.COMMIT_AT_END says, as
+every database API expects, then the session ends as `terminate` ends
+it. A connection let go of, as at the end of the script, is closed as
+`disconnect` closes it, any failure passed over. (`close` closes a
+cursor.)
 
 `Scram` takes `inTheClear()`, `channelBinding(ChannelBinding)` and
 `withCache(KeyCache)`: a `KeyCache` keeps the keys a password derives,
@@ -85,7 +89,8 @@ their slow derivation; `lookups()` counts its hits and misses.
 | 28000 | -919 | A secret over plain TCP; the server refusing the user, the password or the certificate; SCRAM's exchange refused |
 | 08004 | -919 | The server refusing the connection, as of a protocol version it does not speak |
 | 08006 | -919 | The server not reached, TLS failing, a wait run out, a reply that cannot be read, a capability not granted, or the connection lost |
-| | | The ROLLBACK of `terminate` failing, the connection kept, its transaction open |
+| 40002 | -913 | Terminate's commit failing |
+| | | The ROLLBACK of `disconnect` failing, the connection kept, its transaction open |
 | TB920 | -920 | The statement cancelled |
 
 ## EXAMPLES
