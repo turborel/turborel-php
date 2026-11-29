@@ -41,7 +41,7 @@ program meets most:
 | 01 | A warning: a condition of the statement, never thrown | no |
 | 02 | No data: SQLCODE 100, a completion, never thrown | no |
 | 07 | A dynamic SQL error, as 07001 of values not one for each parameter | no |
-| 08 | A connection exception, as 08004 of a connection refused; 08003 names another connection | yes, but 08003 |
+| 08 | A connection exception: 08004 of a connection refused, as a login while the database reopens, which a program meets by connecting again, the settings' next host tried first, its credentials not at fault; 08006 of a connection lost, as a session of an earlier run of the server; 08003 names another connection | yes, but 08003 |
 | 22 | A data exception, as 22012 of a division by zero, or 2200W of an XML value that cannot be serialized | no |
 | 23 | An integrity constraint violation, as of a duplicate key | no |
 | 24 | An invalid cursor state | no |
