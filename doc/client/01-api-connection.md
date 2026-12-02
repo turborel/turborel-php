@@ -46,7 +46,8 @@ apart over its own, or from the driver's `Settings`. Its options are
 attributes set as it opens.
 
 `prepare` prepares a statement, its parameters written `?`; `query` runs
-one at once, its rows read in the mode given; `exec` runs one and gives
+one at once, as written, so EXPLAIN and EXPLAIN ANALYZE, which the
+server refuses to prepare (SQLSTATE 42000), run through it, its rows read in the mode given; `exec` runs one and gives
 the rows it inserted, updated, deleted or merged, or a query returned.
 Each statement is its own transaction, as PDO's autocommit makes it,
 until `beginTransaction` begins one that lasts until `commit` or

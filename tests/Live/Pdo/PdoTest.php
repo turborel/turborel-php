@@ -192,6 +192,26 @@ final class PdoTest extends LiveTestCase
     }
 
     /**
+     * Verifies: [CLIENT Running statements] [DESIGN] D2: EXPLAIN and EXPLAIN
+     * ANALYZE, of a query and of a data change, run through `query`, which
+     * sends them as written, give the plan's rows; an EXPLAIN prepared is
+     * refused with SQLSTATE 42000, as the server refuses it.
+     *
+     * @throws TurborelException never from the statements run as written
+     */
+    #[Test]
+    public function explainRunsAsWrittenAndIsNoPreparedStatement(): void
+    {
+        $pdo = new Connection(self::uri());
+        $pdo->exec('CREATE TABLE PDO_PLAN (ID INTEGER PRIMARY KEY, N INTEGER)');
+        $pdo->exec('INSERT INTO PDO_PLAN VALUES (1, 10), (2, 20)');
+        foreach (['EXPLAIN SELECT N FROM PDO_PLAN WHERE ID = 1', 'EXPLAIN ANALYZE SELECT N FROM PDO_PLAN', 'EXPLAIN ANALYZE UPDATE PDO_PLAN SET N = N + 1'] as $sql) {
+            self::assertNotEmpty($pdo->query($sql)->fetchAll(Pdo::FETCH_NUM), $sql);
+        }
+        self::assertFailure('42000', -102, static fn() => $pdo->prepare('EXPLAIN SELECT N FROM PDO_PLAN'));
+    }
+
+    /**
      * The live server's URI, as ANN over TCP without TLS.
      *
      * @throws TurborelException if the server cannot be set up
