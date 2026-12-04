@@ -125,7 +125,9 @@ told it, and no other host is tried. With none kept, the failure names each addr
 `target=read-write` keeps a server that takes changes, a server alone or
 its group's primary; `target=read-only` a replica that follows its
 group. The server tells each session whether it takes changes, as
-SERVER_READ_ONLY; of one that does not, the role is read from
+SERVER_READ_ONLY, which is YES on every node while DATABASE.READ_ONLY is
+ON, so `target=read-write` then keeps none (SQLSTATE 08001); of one
+that does not, the role is read from
 INFORMATION_SCHEMA.REPLICAS. `Role::of` gives the role a connection's
 session sees.
 

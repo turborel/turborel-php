@@ -211,7 +211,7 @@ final class JsonTest extends CodecTestCase
     }
 
     /**
-     * Verifies: [PROTOCOL JSON values]: the page's examples are written
+     * Verifies: [PROTOCOL JSON values] [PROTOCOL Values]: the page's examples are written
      * octet for octet: `{"a":[1,"x"]}` in 51 octets, and `{"b":1,"a":2}`
      * with its members in that order and `a` first in its directory; a
      * decimal keeps the scale it was written with, in the narrowest of
@@ -238,7 +238,7 @@ final class JsonTest extends CodecTestCase
     }
 
     /**
-     * Verifies: [PROTOCOL JSON values]: arrays and objects nest at most 128
+     * Verifies: [PROTOCOL JSON values] [PROTOCOL Values]: arrays and objects nest at most 128
      * deep in JSON text, as turborel parses it, and a stored form's nodes
      * at most 128 within its root; past either, SQLSTATE 0A000, SQLCODE
      * -900, turborel's limits.

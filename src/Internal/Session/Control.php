@@ -102,7 +102,7 @@ final readonly class Control
                 return $reply;
             } elseif ($reply instanceof Error) {
                 // A refused ChangeUser fails the connection, whatever its SQLSTATE, as the server closes it.
-                throw $this->wire->lostBy(TurborelException::fromServer($reply->failure));
+                throw $this->wire->refusedBy(TurborelException::fromServer($reply->failure));
             } else {
                 throw $this->wire->lose('the server sent no Ready');
             }

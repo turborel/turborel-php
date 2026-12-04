@@ -11,7 +11,7 @@ protocol, `doc/client/05-protocol.md`; the client library,
 `doc/client/03-library.md`; and its settings, pipelines and pools,
 `doc/client/04-library-connections.md`. Each section here is one of
 theirs, and each row cites its heading as the tests cite it (RULES.md
-D6). The headings are those of Turborel's main at 3a07189e. Last come
+D6). The headings are those of Turborel's main at 3bcad7bf. Last come
 the rows of this driver's standard API (RULES.md D2).
 
 **Done** means the driver's code for the row exists and is tested by
@@ -58,10 +58,10 @@ The same in every driver; the status of each row is in its table.
 
 | Part | Rows |
 |---|---|
-| The protocol | 293 |
+| The protocol | 297 |
 | The client library | 107 |
 | Settings, pipelines and pools | 89 |
-| All but the standard API | 489 |
+| All but the standard API | 493 |
 
 ---
 
@@ -185,22 +185,22 @@ they follow Turborel's RULES.md D89 and `src/json/binary.rs`.
 
 | ID | Row | Citation | Status |
 |---|---|---|---|
-| P-JSON-0 | Node 0 null | `[PROTOCOL JSON values]` | done |
-| P-JSON-1 | Node 1 false | `[PROTOCOL JSON values]` | done |
-| P-JSON-2 | Node 2 true | `[PROTOCOL JSON values]` | done |
-| P-JSON-3 | Node 3 integer: `i64` | `[PROTOCOL JSON values]` | done |
-| P-JSON-4 | Node 4 decimal: units `i64`, scale `u8` | `[PROTOCOL JSON values]` | done |
-| P-JSON-5 | Node 5 wide decimal: units `i128`, scale `u32` | `[PROTOCOL JSON values]` | done |
-| P-JSON-6 | Node 6 decimal floating point: coefficient `i128`, exponent `i32` | `[PROTOCOL JSON values]` | done |
-| P-JSON-7 | Node 7 approximate: `f64` bits | `[PROTOCOL JSON values]` | done |
-| P-JSON-8 | Node 8 string: octets `u32`, UTF-8 | `[PROTOCOL JSON values]` | done |
-| P-JSON-9 | Node 9 datetime: moment `u8` (date, time, timestamp), UTC `i64`, zone minutes `i16`, zoned `u8`, precision `u8` | `[PROTOCOL JSON values]` | done |
-| P-JSON-10 | Node 10 array: count `u32`, size `u32`, an offset `u32` of each element, the elements | `[PROTOCOL JSON values]` | done |
-| P-JSON-11 | Node 11 object: count `u32`, size `u32`, an offset `u32` of each member in key order, the members in written order, each key and value | `[PROTOCOL JSON values]` | done |
-| P-JSON-100 | A document: a version octet, 1, then its root node; another version refused | `[PROTOCOL JSON values]` | done |
-| P-JSON-101 | An object's directory sorted by key octets, members of one key in written order; written order kept | `[PROTOCOL JSON values]` | done |
-| P-JSON-102 | Limits: arrays and objects nest at most 128 deep, a document is at most 256 MiB; a damaged document or another version refused (SQLCODE -916 at the server) | `[PROTOCOL JSON values]` | done |
-| P-JSON-103 | An exact number written in the narrowest of its three nodes, and a decimal keeping the scale it was written with: 1.50 is units 150, scale 2 | `[PROTOCOL JSON values]` | done |
+| P-JSON-0 | Node 0 null | `[PROTOCOL Values]` | done |
+| P-JSON-1 | Node 1 false | `[PROTOCOL Values]` | done |
+| P-JSON-2 | Node 2 true | `[PROTOCOL Values]` | done |
+| P-JSON-3 | Node 3 integer: `i64` | `[PROTOCOL Values]` | done |
+| P-JSON-4 | Node 4 decimal: units `i64`, scale `u8` | `[PROTOCOL Values]` | done |
+| P-JSON-5 | Node 5 wide decimal: units `i128`, scale `u32` | `[PROTOCOL Values]` | done |
+| P-JSON-6 | Node 6 decimal floating point: coefficient `i128`, exponent `i32` | `[PROTOCOL Values]` | done |
+| P-JSON-7 | Node 7 approximate: `f64` bits | `[PROTOCOL Values]` | done |
+| P-JSON-8 | Node 8 string: octets `u32`, UTF-8 | `[PROTOCOL Values]` | done |
+| P-JSON-9 | Node 9 datetime: moment `u8` (date, time, timestamp), UTC `i64`, zone minutes `i16`, zoned `u8`, precision `u8` | `[PROTOCOL Values]` | done |
+| P-JSON-10 | Node 10 array: count `u32`, size `u32`, an offset `u32` of each element, the elements | `[PROTOCOL Values]` | done |
+| P-JSON-11 | Node 11 object: count `u32`, size `u32`, an offset `u32` of each member in key order, the members in written order, each key and value | `[PROTOCOL Values]` | done |
+| P-JSON-100 | A document: a version octet, 1, then its root node; another version refused | `[PROTOCOL Values]` | done |
+| P-JSON-101 | An object's directory sorted by key octets, members of one key in written order; written order kept | `[PROTOCOL Values]` | done |
+| P-JSON-102 | Limits: arrays and objects nest at most 128 deep, a document is at most 256 MiB; a damaged document or another version refused (SQLCODE -916 at the server) | `[PROTOCOL Values]` | done |
+| P-JSON-103 | An exact number written in the narrowest of its three nodes, and a decimal keeping the scale it was written with: 1.50 is units 150, scale 2 | `[PROTOCOL Values]` | done |
 
 ### Declared types
 
@@ -330,6 +330,15 @@ they follow Turborel's RULES.md D89 and `src/json/binary.rs`.
 | P-CAP-23 | `columns` *(extension)*: the request CopyColumns, a copy's rows by column as text, with `copy` | `[PROTOCOL Capabilities]` | done |
 | P-CAP-24 | `database` *(extension)*: asked to say Hello names its database, tag 21, which every server of the release reads, granted or not | `[PROTOCOL Capabilities]` | done |
 | P-CAP-25 | `role` *(extension)*: asked to say Hello and ChangeUser name the role the session sets, tag 22, which every server of the release reads, granted or not | `[PROTOCOL Capabilities]` | done |
+
+### The end of a connection
+
+| ID | Row | Citation | Status |
+|---|---|---|---|
+| P-END-1 | The server closes each connection the same way after its last reply, a refusal's Error before or after Hello, a fatal Error, the Error ending a session, or nothing after Terminate or Cancel: its side shut down, what the client still sends read for up to 64 KiB or one second, then closed; the client reads the last reply, then the end of the stream, before it takes the connection as gone, and closes its side | `[PROTOCOL The end of a connection]` | done |
+| P-END-2 | Terminate with requests pipelined behind it: the session's end read as the stream ends, no request after it answered, the Terminate itself not failing | `[PROTOCOL The end of a connection]` | done |
+| P-END-3 | An Error that fails the connection with requests pipelined behind it reported as the server sent it, not as 08006, each request after it failing as lost by that Error | `[PROTOCOL The end of a connection]` | done |
+| P-END-4 | A server that takes TCP over TLS alone refuses a client in the clear before Hello with one Error, read before the end of the stream and reported | `[PROTOCOL The end of a connection]` | done |
 
 ### Requests
 
@@ -503,7 +512,7 @@ they follow Turborel's RULES.md D89 and `src/json/binary.rs`.
 
 | ID | Row | Citation | Status |
 |---|---|---|---|
-| P-PREPD-1 | Prepared: statement, parameters in the order of their `?` marks, columns (none of a statement not a query) | `[PROTOCOL Prepared 'P']` | done |
+| P-PREPD-1 | Prepared: statement, its input parameters in the order of their `?` marks, columns (a query's, or a CALL's output parameters', P-PREPD-2; none of another statement) | `[PROTOCOL Prepared 'P']` | done |
 | P-PREPD-2 | Parameters are a statement's inputs alone; a CALL's columns are one for each `?` of an OUT or INOUT parameter, in the procedure's parameter order, named and typed as each; an INOUT `?` is both a parameter and a column | `[PROTOCOL Prepared 'P']` | done |
 
 ### Description 'D'

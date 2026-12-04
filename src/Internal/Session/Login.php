@@ -33,7 +33,8 @@ final class Login
         try {
             return self::exchange($wire, $user, $mechanism, $offer);
         } catch (TurborelException $refused) {
-            $wire->stream->close();
+            // The server closes after its refusal: its end is read, then the stream closed.
+            $wire->stream->ended(1.0);
 
             throw $refused;
         }

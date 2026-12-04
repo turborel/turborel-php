@@ -158,6 +158,27 @@ final class Stream
         return stream_get_meta_data($this->resource)['crypto']['protocol'] ?? null;
     }
 
+    /**
+     * Reads and throws away what the server still sends, until the end of the stream, at most 64 KiB or `$within` seconds,
+     * then closes it, as a client that has read the server's last reply closes [PROTOCOL The end of a connection].
+     */
+    public function ended(float $within): void
+    {
+        $deadline = hrtime(true) + (int) ($within * 1e9);
+        for ($read = 0; $read < self::CHUNK && \is_resource($this->resource) && !feof($this->resource);) {
+            $left = ($deadline - hrtime(true)) / 1e9;
+            if ($left <= 0 || !$this->waiting($left)) {
+                break;
+            }
+            [$chunk] = Quietly::call(fn(): string|false => fread($this->resource, self::CHUNK));
+            if (!\is_string($chunk) || $chunk === '') {
+                break;
+            }
+            $read += \strlen($chunk);
+        }
+        $this->close();
+    }
+
     /** Closes the stream, if it is open. */
     public function close(): void
     {

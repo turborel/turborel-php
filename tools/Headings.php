@@ -9,7 +9,7 @@ namespace Turborel\Tools;
  * manual prints them, its pages' titles among them: `[PROTOCOL Frames]`
  * cites doc/client/05-protocol.md, and `[CLIENT Pipelines]`
  * doc/client/03-library.md or 04-library-connections.md, copied at the
- * Turborel commit CONFORMANCE.md names, 3a07189e. A heading the manual
+ * Turborel commit CONFORMANCE.md names, 3bcad7bf. A heading the manual
  * changes is changed here in the same commit.
  */
 final class Headings
@@ -17,7 +17,7 @@ final class Headings
     /** The headings of doc/client/05-protocol.md, its title first, in its order. */
     public const array PROTOCOL = [
         'The Native Protocol', 'Frames', 'Compressed frames', 'Values and fields', 'Data types', 'Values',
-        'JSON values', 'Composite fields', 'The tail', 'Opening a connection', 'A refusal before Hello', 'A refusal not to be retried', 'Mechanisms', 'Capabilities',
+        'JSON values', 'Composite fields', 'The tail', 'Opening a connection', 'A refusal before Hello', 'A refusal not to be retried', 'Mechanisms', 'Capabilities', 'The end of a connection',
         'Requests', "Hello 'H'", "Answer 'A'", "Query 'Q'", "Prepare 'P'", "Execute 'E'",
         "Fetch 'F'", "Close 'C'", "Deallocate 'D'", "Lob 'L'", "Cancel 'Z'", "Terminate 'X'",
         "Describe 'Y'", "Ping 'G'", "Reset 'W'", "ChangeUser 'U'", "CopyIn 'I'", "CopyData 'J'", "CopyColumns 'O'",

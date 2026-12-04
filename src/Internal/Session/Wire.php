@@ -44,6 +44,9 @@ use Turborel\TurborelException;
  */
 final class Wire
 {
+    /** How long the end of the stream is waited for after the server's last reply: the second the server reads for. */
+    private const float ENDED_WITHIN = 1.0;
+
     /** The longest body taken, unless the program says otherwise [CLIENT Timeouts]. */
     public int $maxBody = FrameHeader::MAX_BODY;
 
@@ -153,14 +156,27 @@ final class Wire
         return $this->lost !== null;
     }
 
-    /** Keeps `$failure`, as the connection's if it ends the connection, and gives it back. */
+    /**
+     * Keeps `$failure`, the server's, as the connection's if it ends the connection, and gives it back. The server closes after
+     * such an Error, so the end of the stream is read, and the stream closed [PROTOCOL The end of a connection].
+     */
     public function failed(TurborelException $failure): TurborelException
     {
         if ($failure->endsConnection()) {
             $this->lost = $failure;
+            $this->stream->ended(self::ENDED_WITHIN);
         }
 
         return $failure;
+    }
+
+    /** Loses the connection by `$refused`, the server's last reply, the end of the stream read first, and gives it back. */
+    public function refusedBy(TurborelException $refused): TurborelException
+    {
+        $this->lost = $refused;
+        $this->stream->ended(self::ENDED_WITHIN);
+
+        return $refused;
     }
 
     /** Loses the connection, saying `$why`, and gives the failure. */

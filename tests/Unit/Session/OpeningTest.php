@@ -30,8 +30,10 @@ use Turborel\TurborelException;
 final class OpeningTest extends CodecTestCase
 {
     /**
-     * Verifies: [PROTOCOL A refusal before Hello] [PROTOCOL Opening a connection]:
-     * a server that refuses before it reads Hello writes one Error, then
+     * Verifies: [PROTOCOL A refusal before Hello] [PROTOCOL Opening a connection] [PROTOCOL The end of a connection]:
+     * a server that refuses before it reads Hello, past its connections or
+     * as it takes TCP over TLS alone and the client is in the clear, writes
+     * one Error, then
      * reads until the client closes; the client gives the Error (08004) and
      * closes. A Hello that cannot be written, the server gone, reads one
      * frame first, and with none to read gives the write's failure, 08006.
