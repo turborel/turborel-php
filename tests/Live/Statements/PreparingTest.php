@@ -245,14 +245,15 @@ final class PreparingTest extends LiveTestCase
     /**
      * Verifies: [CLIENT Prepared statements] [PROTOCOL Execute 'E']: each
      * `?` of an INSERT's rows takes its object column's type, so large
-     * objects beside short literals are stored whole; a `?` cut to its
-     * type completes with warning 01004, its value cut, an INSERT's, and a
-     * query's compared with a column, with ORDER BY or without.
+     * objects beside short literals are stored whole; an INSERT's `?` cut
+     * to its column completes with warning 01004, its value cut; a query's
+     * `?` compared with a column is never cut, so a longer string matches
+     * no row and warns nothing, with ORDER BY or without.
      *
      * @throws TurborelException never from the statements
      */
     #[Test]
-    public function aParameterTakesItsColumnsTypeAndWarnsWhenCut(): void
+    public function aParameterTakesItsColumnsTypeAndAnInsertsIsCut(): void
     {
         $connection = self::owner();
         $connection->query('CREATE TABLE P_ROWS (N INTEGER, BODY CLOB(1M), PIC BLOB(4M))');
@@ -265,7 +266,7 @@ final class PreparingTest extends LiveTestCase
         self::assertSame(['01004', [['abcde']]], [$connection->warning(), $connection->query('SELECT V FROM P_CUT')->rows]);
         foreach (['SELECT V FROM P_CUT WHERE V = ?', 'SELECT V FROM P_CUT WHERE V = ? ORDER BY V'] as $sql) {
             $found = $connection->execute($connection->prepare($sql), ['abcdefgh']);
-            self::assertSame([[['abcde']], '01004'], [$found->rows, $connection->warning()], $sql);
+            self::assertSame([[], null], [$found->rows, $connection->warning()], $sql);
         }
         $connection->terminate();
     }
