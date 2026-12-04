@@ -159,9 +159,12 @@ final readonly class Settings
 
     /**
      * A connection to the first server, of the hosts in the order the settings say, that can be reached, logs the user in and
-     * is of the role asked [CLIENT Several servers].
+     * is of the role asked [CLIENT Several servers]. A round that kept none, one host refusing as its database is opened
+     * again (SQLSTATE 08T02), is made again after a wait, each twice the one before and at least the round's time, within the
+     * connect timeout from the first round; with none, no round is made again.
      *
-     * @throws TurborelException the one server's failure, if one was tried; else SQLSTATE 08001 saying why each was not kept,
+     * @throws TurborelException a refusal not to be retried, 08T01, at once; the one server's failure, if one was tried; else
+     *                           SQLSTATE 08001 saying why each was not kept,
      *                           28000 where the last refused the user; 28000 for a channel binding required that cannot be
      */
     public function connect(): Connection

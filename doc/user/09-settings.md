@@ -119,7 +119,13 @@ A name is tried at each address it resolves to. A server that cannot be
 reached, refuses the user, or is not of the role asked is passed for the
 next. A refusal not to be retried, SQLSTATE 08T01, sent while the
 database is held REFUSED, ends the connecting at once, as the server
-told it, and no other host is tried. With none kept, the failure names each address and why (SQLSTATE
+told it, and no other host is tried. A login refused as the database is
+opened again in place, SQLSTATE 08T02, as a replica's node starts, is
+deposed or takes over, passes once it is open: a round of the hosts
+that kept none, one refusing so, is made again after a wait, each twice
+the one before and at least as long as the round took, all within
+`connect_timeout` from the first round. With `connect_timeout=0` no
+round is made again. With none kept, the failure names each address and why (SQLSTATE
 08001; 28000 if the last refused the user).
 
 `target=read-write` keeps a server that takes changes, a server alone or

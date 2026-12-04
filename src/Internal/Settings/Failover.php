@@ -53,6 +53,31 @@ final readonly class Failover
      */
     public function connect(): Connection
     {
+        $began = hrtime(true);
+        $wait = 0.0;
+        while (true) {
+            $round = hrtime(true);
+            $tried = $this->round();
+            if ($tried instanceof Connection) {
+                return $tried;
+            }
+            $wait = Again::pause($wait, (hrtime(true) - $round) / 1e9);
+            if (!Again::again($tried, (hrtime(true) - $began) / 1e9, $wait, $this->settings->connectTimeout)) {
+                throw self::noneKept($tried);
+            }
+            usleep((int) ($wait * 1e6));
+        }
+    }
+
+    /**
+     * One round of the hosts, in the order the settings say: a connection kept, or each failure in turn.
+     *
+     * @return Connection|list<array{string, TurborelException}>
+     *
+     * @throws TurborelException a refusal not to be retried, SQLSTATE 08T01; a failure of the settings' TLS
+     */
+    private function round(): Connection|array
+    {
         $hosts = $this->settings->hosts;
         if ($this->settings->loadBalance === LoadBalance::Random) {
             $hosts = (new \Random\Randomizer())->shuffleArray($hosts);
@@ -77,7 +102,7 @@ final readonly class Failover
             }
         }
 
-        throw self::noneKept($tried);
+        return $tried;
     }
 
     /**

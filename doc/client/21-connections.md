@@ -90,6 +90,7 @@ their slow derivation; `lookups()` counts its hits and misses.
 | 28000 | -919 | A secret over plain TCP; the server refusing the user, the password or the certificate; SCRAM's exchange refused |
 | 08004 | -919 | The server refusing the connection: of a protocol version it does not speak, past SERVER.MAX_CONNECTIONS or in the clear to a server that takes TLS alone, before Hello is read, or naming a database it does not serve |
 | 08T01 | -919 | The database held REFUSED, at login or at the next request: not to be retried, and no other host is tried |
+| 08T02 | -919 | A login refused while the database is opened again in place, as a replica's node starts, is deposed or takes over; settings make their round of the hosts again within the connect timeout |
 | 0P000 | -104 | A role named at login or by `changeUser` not granted to the user or to PUBLIC; the connection closed |
 | 08006 | -919 | The server not reached, TLS failing, a wait run out, a reply that cannot be read, a capability not granted, or the connection lost |
 | 40002 | -913 | Terminate's commit failing |
