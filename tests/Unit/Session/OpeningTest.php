@@ -34,7 +34,7 @@ final class OpeningTest extends CodecTestCase
      * a server that refuses before it reads Hello writes one Error and
      * closes; the Hello that cannot be written then, one frame is read, and
      * the Error given (08004), not the failed write; with no frame to read,
-     * the write's failure, 08006.
+     * the write's failure, 08006. A refusal read after Hello is given alike.
      *
      * @throws TurborelException never from writing the server's end
      */
@@ -43,7 +43,10 @@ final class OpeningTest extends CodecTestCase
     {
         [$client, $server] = self::sockets();
         fwrite($server, self::error('08004', -919, 'too many connections'));
-        fclose($server);
+        if (\PHP_OS_FAMILY !== 'Windows') {
+            // Windows resets a pair whose end closes, its Error lost; there the Hello is written and the Error read after it.
+            fclose($server);
+        }
         try {
             Connection::open($client, 'ann', new Trust());
             self::fail('refused before Hello');
