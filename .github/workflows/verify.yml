@@ -44,6 +44,11 @@ jobs:
       # network so the server sees its clients as local (tests/Server). The
       # image is Linux's alone, and macOS and Windows runners have no
       # turboreld, so there they are skipped and the unit tests run alone.
+      - name: Engine image
+        if: runner.os == 'Linux'
+        run: |
+          docker pull ghcr.io/turborel/turborel:nightly
+          docker inspect --format '{{index .RepoDigests 0}} {{index .Config.Labels "org.opencontainers.image.revision"}}' ghcr.io/turborel/turborel:nightly
       - name: The server for the live tests
         if: runner.os == 'Linux'
         run: |
@@ -74,6 +79,10 @@ jobs:
           tools: composer:v2
       - name: Install the development tools
         run: composer install --no-interaction --no-progress
+      - name: Engine image
+        run: |
+          docker pull ghcr.io/turborel/turborel:nightly
+          docker inspect --format '{{index .RepoDigests 0}} {{index .Config.Labels "org.opencontainers.image.revision"}}' ghcr.io/turborel/turborel:nightly
       - name: The server for the live tests
         run: |
           docker pull ghcr.io/turborel/turborel:nightly

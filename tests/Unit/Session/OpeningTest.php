@@ -31,10 +31,10 @@ final class OpeningTest extends CodecTestCase
 {
     /**
      * Verifies: [PROTOCOL A refusal before Hello] [PROTOCOL Opening a connection]:
-     * a server that refuses before it reads Hello writes one Error and
-     * closes; the Hello that cannot be written then, one frame is read, and
-     * the Error given (08004), not the failed write; with no frame to read,
-     * the write's failure, 08006. A refusal read after Hello is given alike.
+     * a server that refuses before it reads Hello writes one Error, then
+     * reads until the client closes; the client gives the Error (08004) and
+     * closes. A Hello that cannot be written, the server gone, reads one
+     * frame first, and with none to read gives the write's failure, 08006.
      *
      * @throws TurborelException never from writing the server's end
      */
@@ -43,16 +43,16 @@ final class OpeningTest extends CodecTestCase
     {
         [$client, $server] = self::sockets();
         fwrite($server, self::error('08004', -919, 'too many connections'));
-        if (\PHP_OS_FAMILY !== 'Windows') {
-            // Windows resets a pair whose end closes, its Error lost; there the Hello is written and the Error read after it.
-            fclose($server);
-        }
+
         try {
             Connection::open($client, 'ann', new Trust());
             self::fail('refused before Hello');
         } catch (TurborelException $refused) {
             self::assertSame(['08004', -919, 'too many connections'], [$refused->getSqlState(), $refused->getSqlCode(), $refused->getMessage()]);
         }
+        // As the server does, the refusing end reads until the client closes, so no reset drops its Error.
+        self::assertStringStartsWith('H', (string) stream_get_contents($server));
+        fclose($server);
         [$client, $server] = self::sockets();
         fclose($server);
         self::assertConnectionFails(static fn(): Connection => Connection::open($client, 'ann', new Trust()));
