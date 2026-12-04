@@ -80,16 +80,17 @@ final readonly class Control
     }
 
     /**
-     * Authenticates the connection again as `$user`, by `$mechanism`, and gives the server's Ready [PROTOCOL ChangeUser 'U'].
+     * Authenticates the connection again as `$user`, by `$mechanism`, of the role `$role` if named, and gives the server's
+     * Ready [PROTOCOL ChangeUser 'U'].
      *
      * @throws TurborelException the refusal, which fails the connection, or SQLSTATE 08006 if `change-user` was not granted
      */
-    public function changeUser(string $user, Mechanism $mechanism): Ready
+    public function changeUser(string $user, Mechanism $mechanism, ?string $role = null): Ready
     {
         $this->needs(Capability::CHANGE_USER);
         // The name first: SCRAM's initial message leaves the next connection to bind afresh.
         [$name, $initial] = [$mechanism->name(), $mechanism->initial()];
-        $this->wire->send(new ChangeUser($user, $name, $initial));
+        $this->wire->send(new ChangeUser($user, $name, $initial, $role));
         while (true) {
             $reply = $this->wire->receive();
             if ($reply instanceof Challenge) {
@@ -100,7 +101,8 @@ final readonly class Control
 
                 return $reply;
             } elseif ($reply instanceof Error) {
-                throw $this->wire->failed(TurborelException::fromServer($reply->failure));
+                // A refused ChangeUser fails the connection, whatever its SQLSTATE, as the server closes it.
+                throw $this->wire->lostBy(TurborelException::fromServer($reply->failure));
             } else {
                 throw $this->wire->lose('the server sent no Ready');
             }

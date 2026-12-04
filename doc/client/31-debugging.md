@@ -20,7 +20,8 @@ final class Debugger
     public function breakpoints(): array;
     public function wait(?float $within = null): ?Event;
     public function stack(): ?Paused;
-    public function resume(Action $how): void;
+    public function resume(int|string $pause, Action $how): void;
+    public function text(RoutineKind $kind, string $schema, string $name): RoutineText;
     public function interrupt(): void;
 }
 
@@ -30,7 +31,8 @@ enum EventKind: int { case Paused = 0; case TimedOut = 1; case Cancelled = 2; ca
 
 final readonly class Breakpoint { public int $number; public string $schema; public string $name; public int $line; public ?string $condition; }
 final readonly class Event { public EventKind $kind; public ?Paused $paused; }
-final readonly class Paused { public ?int $breakpoint; public array $frames; public function stepped(): bool; }
+final readonly class Paused { public int|string $number; public ?int $breakpoint; public ?string $failed; public array $frames; public function stepped(): bool; }
+final readonly class RoutineText { public string $schema; public string $specificName; public string $text; }
 final readonly class Frame { public ?Origin $origin; public bool $visible; public Place $place; public Scope $scope; }
 final readonly class Origin { public RoutineKind $kind; public string $schema; public string $specificName; public string $shownSchema; public string $name; }
 final readonly class Place { public int|string|null $at; public ?int $line; public ?int $column; }
@@ -59,20 +61,27 @@ a function or a trigger, named by its specific name, or its name if one
 routine of that kind has it; an empty schema is the session's default.
 The breakpoint names its routine by its specific name, as RAISE_PAY_1.
 Given a condition, a `<search condition>` over the frame's parameters
-and variables, it pauses only where that is true. `clear` clears a
+and variables, the target judges it where the breakpoint is hit and
+pauses only where it is true; one it cannot judge pauses, its pause's
+`failed` the error's text, its SQLCODE and SQLSTATE first. `clear` clears a
 breakpoint by its number, and `breakpoints` lists them, in the order
 they were set.
 
-`wait` gives the next event of the target: a pause, with its call
-stack, the outermost frame first; a timeout, once a pause lasted past
+`wait` gives the next event of the target: a pause, numbered from 1,
+with its call stack, the outermost frame first; a timeout, once a pause lasted past
 DEBUGGER.PAUSE_TIMEOUT_MS; a cancel of its statement; or its end, which
 detaches the debugger. It waits at most `$within` seconds, without limit
 if none, and gives none if no event came; a wait a signal interrupts
 goes on for the time left. An event that comes among a
 request's replies is kept for the next `wait`. `stack` gives the pause
-again, none of a target running. `resume` lets a paused target go on: a
-step `Into`, `Over` or `Out`, or `Continue` to a breakpoint;
-`interrupt` pauses a running one at its next statement.
+again, none of a target running. `resume` lets a paused target go on
+from the pause its number names: a step `Into`, `Over` or `Out`, or
+`Continue` to a breakpoint; `interrupt` pauses a running one at its next
+statement. `text` gives a routine's or a trigger's definition, named as
+`break` names it: its specific name, and the whole text a breakpoint's
+line and a frame's place count in. Once `detach` is answered another
+connection may attach, and a debugger its target's end detached may
+`detach` once more.
 
 A frame names its routine by its specific name and by its name, none of
 a statement run directly; one the debugger may not see into is not
@@ -87,8 +96,8 @@ its cursors.
 | SQLSTATE | SQLCODE | When |
 |---|---|---|
 | 08003 | -919 | An attach to an ID no connection served has whose session this one may debug; the session goes on |
-| 42000 | -104 | A breakpoint in a routine the user holds no DEBUG on; the session goes on |
-| TBD01 | -910 | A request the target's state does not allow: a resume of a target not paused, a second attach, any request but `id` and `attach` of a debugger attached to none; the session goes on |
+| 42000 | -104 | A breakpoint in, or the text of, a routine the user holds no DEBUG on; the session goes on |
+| TBD01 | -910 | A request the target's state does not allow: a resume of a target not paused, of another pause or of one resumed already, a second attach, any request but `id` and `attach` of a debugger attached to none; the session goes on |
 | 08006 | -919 | `debugger` not granted, before anything is sent; the connection lost |
 
 ## EXAMPLES
@@ -106,12 +115,15 @@ $debugger->attach($connection->debugger()->id());
 $set = $debugger->break(RoutineKind::Procedure, '', 'RAISE_PAY', 1, 'PCT > 5');
 echo "Breakpoint {$set->number} at {$set->schema}.{$set->name} line {$set->line} if {$set->condition}", PHP_EOL;
 echo var_export($debugger->stack(), true), PHP_EOL;
+$text = $debugger->text(RoutineKind::Procedure, '', 'RAISE_PAY');
+echo "{$text->schema}.{$text->specificName}: ", strlen($text->text), ' characters', PHP_EOL;
 $debugger->detach();
 ```
 
 ```text
 Breakpoint 1 at ANN.RAISE_PAY_1 line 1 if PCT > 5
 NULL
+ANN.RAISE_PAY_1: 107 characters
 ```
 
 ## STANDARD

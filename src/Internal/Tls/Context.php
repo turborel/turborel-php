@@ -64,6 +64,12 @@ final class Context
         return $options;
     }
 
+    /** The crypto methods the handshake may take: TLS 1.3, and 1.2 if the configuration allows it. */
+    public function methods(): int
+    {
+        return Offer::methods($this->tls->leastVersion);
+    }
+
     /** Removes the file of both sets of authorities, if one was written. */
     public function release(): void
     {

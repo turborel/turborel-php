@@ -32,6 +32,9 @@ final readonly class Settings
     public TargetRole $target;
     public LoadBalance $loadBalance;
     public TlsFiles $tls;
+    public TlsOffer $tlsOffer;
+    public ?string $database;
+    public ?string $role;
     public KeyCache $keyCache;
     public static function resolve(Options $explicit): self;
     public static function resolveIn(Options $explicit, \Closure $variable): self;
@@ -48,7 +51,8 @@ enum Role { case ReadWrite; case ReadOnly; case Unknown; }
 `Host` is `Host::tcp($name, $port)` or `Host::local($path)`. `TlsMode`,
 `TargetRole` and `LoadBalance` are enums of the settings' words, and
 `Session\ChannelBinding` is `channel_binding`'s. `TlsFiles` holds
-`roots`, `systemRoots`, `certificate`, `key` and `serverName`.
+`roots`, `systemRoots`, `certificate`, `key` and `serverName`, and
+`TlsOffer` `leastVersion` and `keyExchange`.
 
 ## DESCRIPTION
 

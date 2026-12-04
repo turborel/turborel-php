@@ -6,6 +6,7 @@ namespace Turborel\Internal\Codec\Reply;
 
 use Turborel\Debug\Breakpoint;
 use Turborel\Debug\Paused;
+use Turborel\Debug\RoutineText;
 
 /**
  * Debugged 'V', with `debugger` *(extension)*: what a Debug request gave
@@ -27,15 +28,18 @@ final readonly class Debugged implements Reply
     /** The target's pause, if it is paused. */
     public const int STACK = 3;
 
+    /** A routine's text. */
+    public const int TEXT = 4;
+
     /**
      * The reply of `$what`, giving `$value`.
      *
-     * @param int|string|Breakpoint|list<Breakpoint>|Paused|null $value
+     * @param int|string|Breakpoint|list<Breakpoint>|Paused|RoutineText|null $value
      */
     public function __construct(
         /** What it gives. */
         public int $what,
-        /** @var int|string|Breakpoint|list<Breakpoint>|Paused|null $value a connection's ID, a u64; a breakpoint; the breakpoints; or the pause, none of a target running */
-        public int|string|Breakpoint|array|Paused|null $value,
+        /** @var int|string|Breakpoint|list<Breakpoint>|Paused|RoutineText|null $value a connection's ID, a u64; a breakpoint; the breakpoints; the pause, none of a target running; or a routine's text */
+        public int|string|Breakpoint|array|Paused|RoutineText|null $value,
     ) {}
 }

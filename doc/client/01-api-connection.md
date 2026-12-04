@@ -42,8 +42,9 @@ fetch modes; `ATTR_AUTOCOMMIT`, `ATTR_ERRMODE`, `ATTR_SERVER_VERSION`,
 
 A connection is made from a connection URI, as
 [Settings](26-settings.md) reads one, `$username` and `$password` given
-apart over its own, or from the driver's `Settings`. Its options are
-attributes set as it opens.
+apart over its own, or from the driver's `Settings`. The URI's path is
+the DSN's database, `turborel://ann@db.example/sales` opening SALES.
+Its options are attributes set as it opens.
 
 `prepare` prepares a statement, its parameters written `?`; `query` runs
 one at once, as written, so EXPLAIN and EXPLAIN ANALYZE, which the
@@ -70,6 +71,7 @@ for what the standard interface has no place for.
 | SQLSTATE | SQLCODE | When |
 |---|---|---|
 | 08001 | -919 | A URI or setting that cannot be read |
+| 08004 | -919 | A database the server does not serve |
 | TB910 | -910 | An attribute not taken, an error mode other than exceptions, a transaction begun within one, or ended where none is |
 | | | A statement's failure, the server's |
 
@@ -88,7 +90,7 @@ echo $db->lastInsertId(), ' ', $db->getAttribute(Pdo::ATTR_SERVER_VERSION), PHP_
 ```
 
 ```text
-1 turborel 0.0.0 (alpha)
+1 turborel 0.1.0
 ```
 
 ## STANDARD

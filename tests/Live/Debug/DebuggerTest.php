@@ -43,7 +43,11 @@ final class DebuggerTest extends LiveTestCase
      * CALL pauses there, the event giving its frame's procedure, line,
      * parameters and variables; a step over pauses at the next line; the
      * pause is read again; continue lets the CALL complete; detached, the
-     * debugger has no breakpoints.
+     * debugger has no breakpoints. Pauses count from 1, a resume names its
+     * pause, and a second resume of one pause is refused (TBD01); the
+     * routine's text is read; a condition is judged where its breakpoint is
+     * hit, false pausing nothing, one that cannot be judged pausing with its
+     * error; another debugger attaches as soon as one detaches.
      *
      * @throws TurborelException never from the debugging
      */
@@ -66,14 +70,31 @@ final class DebuggerTest extends LiveTestCase
         $paused = self::paused($debugger->wait(10.0)?->paused);
         $top = self::top($paused);
         self::assertSame([$set->number, 'D_RAISE', 4, [['PCT', 'INTEGER', '10']], [['N', 'INTEGER', '0']]], [$paused->breakpoint, $top->origin?->name, $top->place->line, self::shown($top->scope->parameters), self::shown($top->scope->variables)]);
-        $debugger->resume(Action::Over);
+        self::assertSame([1, null], [(int) $paused->number, $paused->failed]);
+        $debugger->resume($paused->number, Action::Over);
+        self::assertFailure('TBD01', -910, static fn() => $debugger->resume($paused->number, Action::Over));
         $stepped = self::paused($debugger->wait(10.0)?->paused);
-        self::assertSame([true, 5], [$stepped->stepped(), self::top($stepped)->place->line]);
+        self::assertSame([true, 5, 2], [$stepped->stepped(), self::top($stepped)->place->line, (int) $stepped->number]);
         self::assertSame(5, self::top(self::paused($debugger->stack()))->place->line);
-        $debugger->resume(Action::Continue);
+        $debugger->resume($stepped->number, Action::Continue);
         self::assertSame(0, (new Querying($target->wire(), false))->outcome()->completed?->sqlcode());
         self::assertNull($debugger->stack());
+        $debugger->clear($set->number);
+        $debugger->break(RoutineKind::Procedure, '', 'D_RAISE', 4, 'PCT > 50');
+        self::assertSame(0, $target->query('CALL D_RAISE(10)')->completed?->sqlcode(), 'a condition false pauses nothing');
+        $failing = $debugger->break(RoutineKind::Procedure, '', 'D_RAISE', 5, 'PCT / 0 > 1');
+        $target->wire()->send(new Query('CALL D_RAISE(10)'));
+        $failed = self::paused($debugger->wait(10.0)?->paused);
+        self::assertSame([$failing->number, true], [$failed->breakpoint, str_contains((string) $failed->failed, '22012')]);
+        $debugger->resume($failed->number, Action::Continue);
+        (new Querying($target->wire(), false))->outcome();
+        $text = $debugger->text(RoutineKind::Procedure, '', 'D_RAISE');
+        self::assertSame('ANN', $text->schema);
+        self::assertStringContainsString('UPDATE D_STAFF', $text->text);
         $debugger->detach();
+        $again = self::owner()->debugger();
+        $again->attach($target->debugger()->id());
+        $again->detach();
         $target->terminate();
     }
 
@@ -94,15 +115,17 @@ final class DebuggerTest extends LiveTestCase
         $owner->query('COMMIT');
         $debugger = self::owner()->debugger();
         self::assertFailure('08003', -919, static fn() => $debugger->attach(999_999));
-        self::assertFailure('TBD01', -910, static fn() => $debugger->resume(Action::Continue));
+        self::assertFailure('TBD01', -910, static fn() => $debugger->resume(1, Action::Continue));
         $bob = Connection::connect(self::socket(), 'bob', new Scram(LiveServer::BOB_PASSWORD));
         $bobs = Connection::connect(self::socket(), 'bob', new Scram(LiveServer::BOB_PASSWORD))->debugger();
         $bobs->attach($bob->debugger()->id());
         self::assertFailure('42000', -104, static fn() => $bobs->break(RoutineKind::Procedure, 'ANN', 'D_OWN', 1));
-        self::assertFailure('TBD01', -910, static fn() => $bobs->resume(Action::Into));
+        self::assertFailure('TBD01', -910, static fn() => $bobs->resume(1, Action::Into));
+        self::assertFailure('42000', -104, static fn() => $bobs->text(RoutineKind::Procedure, 'ANN', 'D_OWN'));
         $bobs->interrupt();
         $bob->terminate();
         self::assertSame(EventKind::Ended, $bobs->wait(10.0)?->kind);
+        $bobs->detach();
         self::assertSame('ANN', $owner->query('VALUES CURRENT_USER')->rows[0][0] ?? null);
         $owner->terminate();
     }

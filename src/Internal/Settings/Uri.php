@@ -12,7 +12,8 @@ use Turborel\TurborelException;
  * reads it [CLIENT The connection URI]:
  * `turborel://[<user>[:<password>]@][<host>[:<port>][,...]][/][?<key>=<value>[&...]]`,
  * its parts percent-encoded (RFC 3986 §2.1), an IPv6 address in brackets;
- * a server serves one database, so it has no path.
+ * its path, of one segment, names the database, as the setting `database`
+ * does; empty or `/` alone, it names none.
  *
  * @internal
  */
@@ -34,10 +35,13 @@ final class Uri
         $rest = substr($uri, \strlen(self::SCHEME));
         [$before, $query] = explode('?', $rest, 2) + ['', ''];
         [$authority, $path] = explode('/', $before, 2) + ['', ''];
-        if ($path !== '') {
-            throw Invalid::because("a connection URI names no database, so has no path, not /{$path}");
+        if (str_contains($path, '/')) {
+            throw Invalid::because("a connection URI's path names one database, not /{$path}");
         }
         $options = new Options();
+        if ($path !== '') {
+            $options->set(Options::DATABASE, self::decode($path));
+        }
         $at = strrpos($authority, '@');
         [$userinfo, $hosts] = $at === false ? ['', $authority] : [substr($authority, 0, $at), substr($authority, $at + 1)];
         if ($userinfo !== '') {

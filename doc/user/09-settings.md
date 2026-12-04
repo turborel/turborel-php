@@ -23,7 +23,7 @@ $connection->terminate();
 ```
 
 ```text
-turborel 0.0.0 (alpha), as ANN
+turborel 0.1.0, as ANN
 ```
 
 A password the settings give is proved by SCRAM-SHA-256; with no
@@ -70,9 +70,17 @@ turborel://[<user>[:<password>]@][<host>[:<port>][,<host>[:<port>]]...][/][?<set
 
 Its parts are percent-encoded, so `p%40ss` is the password `p@ss` and
 `%2Frun%2Fturborel.sock` a Unix socket; an IPv6 address is written in
-brackets. A server serves one database, so the URI has no path. A URI of
-another scheme, of a path, of a setting not in Appendix C or of a pair
-without `=` is refused (SQLSTATE 08001).
+brackets. Its path names the database, as the setting `database` does,
+so `turborel://ann@db.example/sales` opens SALES; a path empty or `/`
+alone names none, the server's default, and one the server does not
+serve is refused at login (SQLSTATE 08004). A URI of another scheme, of
+a path of more than one segment, of a setting not in Appendix C or of a
+pair without `=` is refused (SQLSTATE 08001).
+
+`role` names the role the session sets as it signs in, as SET ROLE would,
+and a Reset sets it again. A role not granted to the user or to PUBLIC
+refuses the login (SQLSTATE 0P000). A default role the user is granted
+no more is passed over, told by the notice 01T03.
 
 ## The service file
 
@@ -109,7 +117,9 @@ alone, which its owner answers for.
 `load_balance=random` in an order drawn at random for each connection.
 A name is tried at each address it resolves to. A server that cannot be
 reached, refuses the user, or is not of the role asked is passed for the
-next. With none kept, the failure names each address and why (SQLSTATE
+next. A refusal not to be retried, SQLSTATE 08T01, sent while the
+database is held REFUSED, ends the connecting at once, as the server
+told it, and no other host is tried. With none kept, the failure names each address and why (SQLSTATE
 08001; 28000 if the last refused the user).
 
 `target=read-write` keeps a server that takes changes, a server alone or
@@ -136,6 +146,15 @@ named pipe uses none.
 `tls_roots`, or `tls_system_roots=true`. The name checked is
 `server_name`, else the host's. Under `prefer`, a server reached whose
 TLS handshake fails is connected to again over plain TCP.
+
+A connection takes TLS 1.3 alone, unless `tls_least_version=1.2` takes
+1.2 too. Its key exchange groups are OpenSSL's own, as PHP's openssl
+extension cannot choose them: from OpenSSL 3.5 the hybrid of X25519 and
+ML-KEM-768 comes first, and an older OpenSSL offers the curves alone.
+`tls_key_exchange` is checked, and a list other than the default is
+refused (SQLSTATE 08001) rather than not kept. A client certificate is
+read from its files, `tls_certificate` and `tls_key`, as PHP's openssl
+reads one from a file alone; one held in memory is not taken.
 
 `channel_binding` says whether SCRAM binds its exchange to the TLS
 connection: `prefer` binds where it can, `disable` never, and `require`

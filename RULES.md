@@ -392,8 +392,8 @@ heading of the section that says it, as printed:
 - `[PROTOCOL <heading>]`, a heading of The Native Protocol,
   `doc/client/05-protocol.md`, as `[PROTOCOL Frames]`;
 - `[CLIENT <heading>]`, a heading of The Client Library,
-  `doc/client/02-library.md`, or of Settings, Pipelines and Pools,
-  `doc/client/02-library-connections.md`, which share no heading, as
+  `doc/client/03-library.md`, or of Connection Settings, Pipelines and Pools,
+  `doc/client/04-library-connections.md`, which share no heading, as
   `[CLIENT Pipelines]`;
 - `[DESIGN] D<n>`, a decision of this file;
 - `[TOOL] R-<id>`, a rule the checks tool holds, for the tool's own
@@ -475,6 +475,15 @@ what PHP can:
 - PHP has no `getaddrinfo`. A host's name resolves to the system's IPv4
   addresses, then the IPv6 addresses DNS gives, where turborel-client
   takes the system's addresses in the system's order.
+- PHP's openssl extension cannot choose a client's key exchange groups.
+  The groups offered are OpenSSL's own, from OpenSSL 3.5 the hybrid
+  X25519MLKEM768 first, and an older OpenSSL offers the curves alone.
+  `tls_key_exchange` is checked as turborel-client checks it, and a list
+  other than the default is refused (SQLSTATE 08001) rather than not
+  kept.
+- PHP's openssl extension reads a client certificate and its key from
+  files alone, and the driver writes no secret to a file. So it takes
+  none held in memory; `tls_certificate` and `tls_key` name the files.
 
 Where turborel-client is inconsistent, every Turborel driver does
 alike, so a program sees the same behaviour from each:
@@ -560,9 +569,9 @@ PHP itself ships (R-DEP-1).
 
 - Turborel, `doc/client/05-protocol.md`, *The Native Protocol*,
   version 1: the requirements of the codec and every message.
-- Turborel, `doc/client/02-library.md`, *The Client Library*, and
-  `doc/client/02-library-connections.md`, *Settings, Pipelines and
-  Pools*, and the crates turborel-client and turborel-protocol: the
+- Turborel, `doc/client/03-library.md`, *The Client Library*, and
+  `doc/client/04-library-connections.md`, *Connection Settings,
+  Pipelines and Pools*, and the crates turborel-client and turborel-protocol: the
   features to match, and the reference where the spec is silent or
   differs.
 - Turborel, `RULES.md` D89, the JSON value's binary tree, and D184, the

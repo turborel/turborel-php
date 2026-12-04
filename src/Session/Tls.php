@@ -6,6 +6,7 @@ namespace Turborel\Session;
 
 use Turborel\Internal\ConnectionFailure;
 use Turborel\Internal\Tls\Authorities;
+use Turborel\Internal\Tls\Offer;
 use Turborel\TurborelException;
 
 /**
@@ -15,7 +16,8 @@ use Turborel\TurborelException;
  * the files SSL_CERT_FILE and SSL_CERT_DIR name if either is set; the
  * certificate chain and key it presents, if any, for the mechanism
  * `certificate`; and how it checks the server's certificate, signed by an
- * authority trusted and of the server's name unless told otherwise.
+ * authority trusted and of the server's name unless told otherwise; and
+ * the least version it takes, TLS 1.3 unless 1.2 is allowed too.
  */
 final readonly class Tls
 {
@@ -29,6 +31,8 @@ final readonly class Tls
         public Verification $verification = Verification::Full,
         /** The name the server's certificate is checked against; the host's if none. */
         public ?string $serverName = null,
+        /** The least version of TLS taken, `1.3` alone or `1.2` too [CLIENT Versions and key exchange]. */
+        public string $leastVersion = Offer::TLS_1_3,
     ) {}
 
     /**
@@ -80,13 +84,25 @@ final readonly class Tls
      */
     public function presentingAlso(string $chain, string $key): self
     {
-        return new self($this->authorities, Identity::of($chain, $key), $this->verification, $this->serverName);
+        return new self($this->authorities, Identity::of($chain, $key), $this->verification, $this->serverName, $this->leastVersion);
     }
 
     /** It, checking the server's certificate against `$name` rather than the host's. */
     public function forServerName(string $name): self
     {
-        return new self($this->authorities, $this->identity, $this->verification, $name);
+        return new self($this->authorities, $this->identity, $this->verification, $name, $this->leastVersion);
+    }
+
+    /**
+     * It, taking TLS 1.2 too if `$version` is `1.2`; TLS 1.3 alone if `1.3`.
+     *
+     * @throws TurborelException SQLSTATE 08001 if `$version` is neither
+     */
+    public function leastVersion(string $version): self
+    {
+        $least = Offer::leastVersion('the least TLS version', $version);
+
+        return new self($this->authorities, $this->identity, $this->verification, $this->serverName, $least);
     }
 
     /**
@@ -100,6 +116,6 @@ final readonly class Tls
             throw ConnectionFailure::because('no certificate authority is trusted: name a file of them, or the platform\'s');
         }
 
-        return new self($this->authorities, $this->identity, $verification, $this->serverName);
+        return new self($this->authorities, $this->identity, $verification, $this->serverName, $this->leastVersion);
     }
 }

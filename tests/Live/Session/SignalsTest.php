@@ -86,8 +86,8 @@ final class SignalsTest extends LiveTestCase
         if ($child === 0) {
             try {
                 sleep(2);
-                $debugger->wait(10.0);
-                $debugger->resume(Action::Continue);
+                $pause = $debugger->wait(10.0)?->paused->number ?? 1;
+                $debugger->resume($pause, Action::Continue);
             } finally {
                 posix_kill(posix_getpid(), \SIGKILL);
             }

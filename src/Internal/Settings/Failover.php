@@ -37,6 +37,9 @@ use Turborel\TurborelException;
  */
 final readonly class Failover
 {
+    /** The SQLSTATE of a refusal not to be retried, while the database is held REFUSED [PROTOCOL A refusal not to be retried]. */
+    private const string NOT_RETRIED = '08T01';
+
     /** The connection attribute of the program's name. */
     private const string APPLICATION = 'application';
 
@@ -54,7 +57,7 @@ final readonly class Failover
         if ($this->settings->loadBalance === LoadBalance::Random) {
             $hosts = (new \Random\Randomizer())->shuffleArray($hosts);
         }
-        $tls = Modes::tls($this->settings->tlsMode, $this->settings->tls);
+        $tls = Modes::tls($this->settings->tlsMode, $this->settings->tls, $this->settings->tlsOffer);
         $tried = [];
         foreach ($hosts as $host) {
             foreach (Addresses::targets($host, $this->settings->tls->serverName, $tls) as [$at, $target]) {
@@ -65,6 +68,10 @@ final readonly class Failover
 
                     return $this->attempt($host, $target);
                 } catch (TurborelException $failure) {
+                    if ($failure->getSqlState() === self::NOT_RETRIED) {
+                        // A refusal not to be retried ends the connecting, as the server told it [CLIENT Several servers].
+                        throw $failure;
+                    }
                     $tried[] = [$at, $failure];
                 }
             }
@@ -135,12 +142,13 @@ final readonly class Failover
         return $proof;
     }
 
-    /** What a connection of the settings asks for: every capability but compression, and the program's name, if given. */
+    /** What a connection of the settings asks for: every capability but compression, the database and role named, and the program's name, if given. */
     private function offer(): Offer
     {
         $name = $this->settings->applicationName;
+        $offer = (new Offer())->database($this->settings->database)->role($this->settings->role);
 
-        return $name === null ? new Offer() : (new Offer())->attribute(self::APPLICATION, $name);
+        return $name === null ? $offer : $offer->attribute(self::APPLICATION, $name);
     }
 
     /**

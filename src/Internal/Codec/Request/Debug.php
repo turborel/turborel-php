@@ -46,6 +46,9 @@ final readonly class Debug implements Request
     /** The target's pause. */
     public const int STACK = 8;
 
+    /** A routine's or a trigger's text. */
+    public const int TEXT = 9;
+
     /** The request of `$what`, its fields after it, `$fields`. */
     private function __construct(
         /** What it asks. */
@@ -95,10 +98,24 @@ final readonly class Debug implements Request
         return new self(self::CLEAR, (new Writer())->u32($number)->bytesWritten());
     }
 
-    /** Resume the paused target as `$how` says. */
-    public static function resume(Action $how): self
+    /**
+     * Resume the target's pause `$pause` as `$how` says.
+     *
+     * @throws TurborelException SQLSTATE 22003 if the pause's number is no u64
+     */
+    public static function resume(int|string $pause, Action $how): self
     {
-        return new self(self::RESUME, \chr($how->value));
+        return new self(self::RESUME, (new Writer())->u64($pause)->u8($how->value)->bytesWritten());
+    }
+
+    /**
+     * The text of the `$kind` routine `$schema`.`$name`.
+     *
+     * @throws TurborelException SQLSTATE 22021 if a name is not UTF-8
+     */
+    public static function text(RoutineKind $kind, string $schema, string $name): self
+    {
+        return new self(self::TEXT, (new Writer())->u8($kind->value)->string($schema)->string($name)->bytesWritten());
     }
 
     /** Its frame. */

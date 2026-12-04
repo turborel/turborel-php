@@ -8,8 +8,8 @@ namespace Turborel\Tools;
  * The headings a test may cite (RULES.md D6, R-TRACE-2), as Turborel's
  * manual prints them, its pages' titles among them: `[PROTOCOL Frames]`
  * cites doc/client/05-protocol.md, and `[CLIENT Pipelines]`
- * doc/client/02-library.md or 02-library-connections.md, copied at the
- * Turborel commit CONFORMANCE.md names, 45cb0d7f. A heading the manual
+ * doc/client/03-library.md or 04-library-connections.md, copied at the
+ * Turborel commit CONFORMANCE.md names, 3a07189e. A heading the manual
  * changes is changed here in the same commit.
  */
 final class Headings
@@ -17,7 +17,7 @@ final class Headings
     /** The headings of doc/client/05-protocol.md, its title first, in its order. */
     public const array PROTOCOL = [
         'The Native Protocol', 'Frames', 'Compressed frames', 'Values and fields', 'Data types', 'Values',
-        'JSON values', 'Composite fields', 'The tail', 'Opening a connection', 'Mechanisms', 'Capabilities',
+        'JSON values', 'Composite fields', 'The tail', 'Opening a connection', 'A refusal before Hello', 'A refusal not to be retried', 'Mechanisms', 'Capabilities',
         'Requests', "Hello 'H'", "Answer 'A'", "Query 'Q'", "Prepare 'P'", "Execute 'E'",
         "Fetch 'F'", "Close 'C'", "Deallocate 'D'", "Lob 'L'", "Cancel 'Z'", "Terminate 'X'",
         "Describe 'Y'", "Ping 'G'", "Reset 'W'", "ChangeUser 'U'", "CopyIn 'I'", "CopyData 'J'", "CopyColumns 'O'",
@@ -27,13 +27,14 @@ final class Headings
         'Sample frames', 'A worked example',
     ];
 
-    /** The headings of doc/client/02-library.md, then 02-library-connections.md, each its title first. */
+    /** The headings of doc/client/03-library.md, then 04-library-connections.md, each its title first. */
     public const array CLIENT = [
         'The Client Library', 'Connecting', 'Timeouts', 'Running statements', 'Prepared statements', 'Large objects',
         'XML values', 'UUIDs', 'Importing', 'What a connection asks for', 'What the server tells',
         'Controlling the session', 'Debugging routines', 'Copying and exporting', 'The SQL-agent',
-        'Settings, Pipelines and Pools', 'Connecting by settings', 'Where settings come from', 'The connection URI',
-        'The service file', 'The password file', 'Several servers', 'TLS by mode', 'Pipelines',
+        'Connection Settings, Pipelines and Pools', 'Connecting by settings', 'Where settings come from', 'The connection URI',
+        'The service file', 'The password file', 'Several servers', 'TLS by mode', 'Versions and key exchange',
+        'A certificate held in memory', 'What the certificate says', 'Replacing credentials', 'Pipelines',
         'Pools', 'The SCRAM key cache',
     ];
 }

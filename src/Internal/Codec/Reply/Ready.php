@@ -24,7 +24,7 @@ final readonly class Ready implements Reply
         public string $key,
         /** The capabilities granted, in the order of the spec's table. */
         public array $capabilities,
-        /** The server's product, as `turborel 0.0.0 (alpha)`. */
+        /** The server's product, as `turborel 0.1.0`. */
         public string $server,
     ) {}
 

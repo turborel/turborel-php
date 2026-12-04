@@ -21,9 +21,6 @@ use Turborel\TurborelException;
  */
 final class Opener
 {
-    /** The TLS versions a client offers: 1.2 and 1.3, as turborel-client's safe defaults. */
-    private const int TLS_METHODS = \STREAM_CRYPTO_METHOD_TLSv1_2_CLIENT | \STREAM_CRYPTO_METHOD_TLSv1_3_CLIENT;
-
     /**
      * The stream to `$target`, and of TLS its channel, each wait at most `$within` seconds, none for no limit.
      *
@@ -117,7 +114,7 @@ final class Opener
      */
     private static function secured(mixed $resource, Stream $stream, Context $context): TlsChannel
     {
-        [$secured, $warning] = Quietly::call(static fn(): bool|int => stream_socket_enable_crypto($resource, true, self::TLS_METHODS));
+        [$secured, $warning] = Quietly::call(static fn(): bool|int => stream_socket_enable_crypto($resource, true, $context->methods()));
         if ($secured !== true) {
             $stream->close();
 

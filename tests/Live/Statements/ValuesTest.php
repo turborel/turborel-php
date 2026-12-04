@@ -97,7 +97,7 @@ final class ValuesTest extends LiveTestCase
         self::assertSame(['-' . str_repeat('9', 38), '1234567890123456789012345678.0123456789'], array_map(static fn(mixed $v): string => $v instanceof Exact ? (string) $v : '', $row));
         self::assertFailure('22003', -301, static fn() => $connection->execute($insert, [new Exact(str_repeat('9', 39), 0), null]));
         self::assertFailure('42000', -103, static fn() => $connection->query('VALUES ' . str_repeat('9', 39)));
-        self::assertFailure('22003', -301, static fn() => $connection->query("VALUES CAST('" . str_repeat('9', 41) . "' AS DECIMAL(5))"));
+        self::assertFailure('22003', -301, static fn() => $connection->query("VALUES CAST('" . str_repeat('9', 39) . "' AS NUMERIC(38,0))"));
         $third = ($connection->query('VALUES 1/3')->rows[0] ?? [])[0] ?? null;
         self::assertInstanceOf(Exact::class, $third);
         self::assertSame('0.333333', (string) $third);

@@ -90,6 +90,29 @@ final class Wire
     }
 
     /**
+     * Sends a connection's Hello. A server refuses a connection it will not serve before Hello, past SERVER.MAX_CONNECTIONS,
+     * by one Error, then closes it, so a Hello that cannot be written reads one frame, and reports it if it is an Error, as
+     * turborel-client's `send_hello` does [PROTOCOL Opening a connection].
+     *
+     * @throws TurborelException the server's refusal; SQLSTATE 08006 if the connection is lost; 22003 or 22021 of a field
+     */
+    public function hello(Request $hello): void
+    {
+        $frame = $hello->encode();
+        try {
+            $this->stream->write($frame);
+        } catch (TurborelException $lost) {
+            try {
+                $waiting = $this->next(true);
+            } catch (TurborelException) {
+                $waiting = null;
+            }
+
+            throw $this->lostBy($waiting instanceof Error ? TurborelException::fromServer($waiting->failure) : $lost);
+        }
+    }
+
+    /**
      * Sends `$frames`, whole frames already encoded, compressed where granted.
      *
      * @throws TurborelException SQLSTATE 08006 if the connection is lost, or is lost as they are sent

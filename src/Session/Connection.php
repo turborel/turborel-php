@@ -114,7 +114,7 @@ final class Connection
         return $this->authorization;
     }
 
-    /** The server's product, as Ready told it: `turborel 0.0.0 (alpha)`. */
+    /** The server's product, as Ready told it: `turborel 0.1.0`. */
     public function server(): string
     {
         return $this->server;
@@ -535,14 +535,15 @@ final class Connection
 
     /**
      * Authenticates the connection again as `$user`, proved by
-     * `$mechanism`, whose new session it then is, under a new cancel key
+     * `$mechanism`, whose new session it then is, under a new cancel key,
+     * of the role `$role` if named, else the user's default role
      * [CLIENT Controlling the session]. Refused, the connection fails.
      *
-     * @throws TurborelException the refusal, or SQLSTATE 08006 if `change-user` was not granted
+     * @throws TurborelException the refusal (0P000 of a role not granted), or SQLSTATE 08006 if `change-user` was not granted
      */
-    public function changeUser(string $user, Mechanism $mechanism): void
+    public function changeUser(string $user, Mechanism $mechanism, ?string $role = null): void
     {
-        $ready = (new Control($this->wire))->changeUser($user, $mechanism);
+        $ready = (new Control($this->wire))->changeUser($user, $mechanism, $role);
         [$this->authorization, $this->server, $this->key] = [$ready->authorization, $ready->server, $ready->key];
     }
 

@@ -76,11 +76,17 @@ final class Capability
     /** With `copy`, the request CopyColumns: a copy's rows by column, as text. */
     public const string COLUMNS = 'columns';
 
+    /** Hello's tail names the database to open, tag 21. */
+    public const string DATABASE = 'database';
+
+    /** Hello's and ChangeUser's tail names the role to take, tag 22. */
+    public const string ROLE = 'role';
+
     /** Every capability, in the spec's order. */
     public const array ALL = [
         self::NOTICES, self::STATUS, self::DIAGNOSTICS, self::DESCRIBE, self::CURSORS, self::PING, self::RESET,
         self::CHANGE_USER, self::QUERY_ATTRIBUTES, self::CONNECTION_ATTRIBUTES, self::MULTI_STATEMENT, self::COMPRESSION,
         self::COMMIT_POSITION, self::COPY, self::ROW_COUNTS, self::GENERATED_VALUES, self::FETCH_ENDS, self::CONDITIONS,
-        self::DECLARED_TYPES, self::PARAMETER_MODES, self::DEBUGGER, self::COLUMNS,
+        self::DECLARED_TYPES, self::PARAMETER_MODES, self::DEBUGGER, self::COLUMNS, self::DATABASE, self::ROLE,
     ];
 }

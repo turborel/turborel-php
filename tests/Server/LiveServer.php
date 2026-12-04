@@ -110,6 +110,9 @@ final class LiveServer
         $owner = Connection::connect(Target::tcp('127.0.0.1', self::PORT), 'ann', new Trust());
         $owner->query('CREATE SCHEMA AUTHORIZATION ANN');
         $owner->query('COMMIT');
+        // ANN proves herself by her password or by the client certificate the run made her: a statement of its own.
+        $owner->setAutocommit(true);
+        $owner->query('ALTER USER ANN SIGN IN BY PASSWORD OR CERTIFICATE');
         $owner->terminate();
 
         return new self($directory, $pki, $process);

@@ -9,6 +9,7 @@ use Turborel\Internal\Settings\Files;
 use Turborel\Internal\Settings\HostList;
 use Turborel\Internal\Settings\Invalid;
 use Turborel\Internal\Settings\Words;
+use Turborel\Internal\Tls\Offer;
 use Turborel\Session\ChannelBinding;
 use Turborel\Session\Connection;
 use Turborel\Session\KeyCache;
@@ -70,6 +71,12 @@ final readonly class Settings
         public LoadBalance $loadBalance,
         /** The files TLS is made of. */
         public TlsFiles $tls,
+        /** The TLS versions and groups offered. */
+        public TlsOffer $tlsOffer = new TlsOffer(),
+        /** The database to open; none, the server's default. */
+        public ?string $database = null,
+        /** The role the session takes as it begins; none, the user's default role. */
+        public ?string $role = null,
     ) {
         $this->keyCache = new KeyCache();
     }
@@ -165,7 +172,7 @@ final readonly class Settings
      */
     public function __debugInfo(): array
     {
-        return ['hosts' => $this->hosts, 'user' => $this->user, 'tlsMode' => $this->tlsMode, 'target' => $this->target];
+        return ['hosts' => $this->hosts, 'user' => $this->user, 'tlsMode' => $this->tlsMode, 'target' => $this->target, 'database' => $this->database, 'role' => $this->role];
     }
 
     /**
@@ -196,6 +203,12 @@ final readonly class Settings
                 $options->get(Options::TLS_KEY),
                 $options->get(Options::SERVER_NAME),
             ),
+            new TlsOffer(
+                self::read($options, Options::TLS_LEAST_VERSION, Offer::leastVersion(...), Offer::TLS_1_3),
+                self::read($options, Options::TLS_KEY_EXCHANGE, Offer::keyExchange(...), Offer::DEFAULT_GROUPS),
+            ),
+            $options->get(Options::DATABASE),
+            $options->get(Options::ROLE),
         );
     }
 

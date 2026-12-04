@@ -9,6 +9,7 @@ use Turborel\Internal\Codec\Reply\Error;
 use Turborel\Internal\Codec\Reply\Ready;
 use Turborel\Internal\Codec\Request\Answer;
 use Turborel\Internal\Codec\Request\Hello;
+use Turborel\Internal\Codec\Request\Opening;
 use Turborel\Session\Mechanism;
 use Turborel\Session\Offer;
 use Turborel\TurborelException;
@@ -47,7 +48,7 @@ final class Login
     {
         // The name first: SCRAM's initial message leaves the next connection to bind afresh.
         [$name, $initial] = [$mechanism->name(), $mechanism->initial()];
-        $wire->send(new Hello($user, $name, $initial, $offer->capabilities, $offer->attributes));
+        $wire->hello(new Hello($user, $name, $initial, $offer->capabilities, new Opening($offer->attributes, $offer->database, $offer->role)));
         while (true) {
             $reply = $wire->receive();
             if ($reply instanceof Challenge) {

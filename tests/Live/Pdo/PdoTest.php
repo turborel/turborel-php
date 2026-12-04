@@ -36,15 +36,17 @@ final class PdoTest extends LiveTestCase
      * its user given apart as PDO's is, or from the driver's settings; its
      * attributes: errors always raised as exceptions, autocommit, the
      * default fetch mode, the server's and the driver's versions and name;
-     * an attribute not taken is refused (SQLSTATE TB910).
+     * an attribute not taken is refused (SQLSTATE TB910). The URI's path is
+     * the DSN's database: one the server does not serve is refused (08004).
      *
      * @throws TurborelException never from the connections made
      */
     #[Test]
     public function aConnectionIsMadeAndItsAttributesRead(): void
     {
+        self::assertFailure('08004', -919, static fn(): Connection => new Connection(str_replace('/?', '/PHP_NO_SUCH?', self::uri()), 'ann'));
         $pdo = new Connection(self::uri(), 'ann', null, [Pdo::ATTR_DEFAULT_FETCH_MODE => Pdo::FETCH_ASSOC]);
-        self::assertSame([Pdo::ERRMODE_EXCEPTION, true, Pdo::FETCH_ASSOC, 'turborel 0.0.0 (alpha)', Turborel::VERSION, 'turborel'], [
+        self::assertSame([Pdo::ERRMODE_EXCEPTION, true, Pdo::FETCH_ASSOC, 'turborel 0.1.0', Turborel::VERSION, 'turborel'], [
             $pdo->getAttribute(Pdo::ATTR_ERRMODE), $pdo->getAttribute(Pdo::ATTR_AUTOCOMMIT), $pdo->getAttribute(Pdo::ATTR_DEFAULT_FETCH_MODE),
             $pdo->getAttribute(Pdo::ATTR_SERVER_VERSION), $pdo->getAttribute(Pdo::ATTR_CLIENT_VERSION), $pdo->getAttribute(Pdo::ATTR_DRIVER_NAME)]);
         self::assertSame(['ANN', true], [$pdo->client()->authorization(), $pdo->setAttribute(Pdo::ATTR_ERRMODE, Pdo::ERRMODE_EXCEPTION)]);
@@ -208,7 +210,7 @@ final class PdoTest extends LiveTestCase
         foreach (['EXPLAIN SELECT N FROM PDO_PLAN WHERE ID = 1', 'EXPLAIN ANALYZE SELECT N FROM PDO_PLAN', 'EXPLAIN ANALYZE UPDATE PDO_PLAN SET N = N + 1'] as $sql) {
             self::assertNotEmpty($pdo->query($sql)->fetchAll(Pdo::FETCH_NUM), $sql);
         }
-        self::assertFailure('42000', -102, static fn() => $pdo->prepare('EXPLAIN SELECT N FROM PDO_PLAN'));
+        self::assertFailure('42000', -103, static fn() => $pdo->prepare('EXPLAIN SELECT N FROM PDO_PLAN'));
     }
 
     /**

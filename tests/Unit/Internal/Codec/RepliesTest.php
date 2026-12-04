@@ -81,9 +81,9 @@ final class RepliesTest extends CodecTestCase
     public function eachReplyIsReadFromItsKindAndBody(): void
     {
         $key = str_repeat("\x5A", 16);
-        $ready = self::writer()->string('ANN')->raw($key)->strings(['ping'])->string('turborel 0.0.0 (alpha)')->bytesWritten();
+        $ready = self::writer()->string('ANN')->raw($key)->strings(['ping'])->string('turborel 0.1.0')->bytesWritten();
         self::assertEquals(new Challenge('r='), Replies::decode(Kind::CHALLENGE, self::hex('02 00 00 00 72 3D')));
-        self::assertEquals(new Ready('ANN', $key, ['ping'], 'turborel 0.0.0 (alpha)'), Replies::decode(Kind::READY, $ready));
+        self::assertEquals(new Ready('ANN', $key, ['ping'], 'turborel 0.1.0'), Replies::decode(Kind::READY, $ready));
         self::assertEquals(new Suspended(), Replies::decode(Kind::SUSPENDED, ''));
         self::assertEquals(new Pong(), Replies::decode(Kind::PONG, ''));
         self::assertEquals(new LobData('ab'), Replies::decode(Kind::LOB, self::hex('00 02 00 00 00 61 62')));

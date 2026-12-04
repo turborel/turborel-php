@@ -48,7 +48,7 @@ final class ConnectingTest extends LiveTestCase
     public function aConnectionOverTcpIsTrustedAsALocalClient(): void
     {
         $connection = self::owner();
-        self::assertSame(['ANN', 'turborel 0.0.0 (alpha)'], [$connection->authorization(), $connection->server()]);
+        self::assertSame(['ANN', 'turborel 0.1.0'], [$connection->authorization(), $connection->server()]);
         self::assertSame('127.0.0.1:17436', (string) $connection->target());
         $connection->terminate();
     }

@@ -55,23 +55,26 @@ final class DebugCodec
     }
 
     /**
-     * A pause: its reason, a breakpoint's number or a step, then its frames, the outermost first.
+     * A pause: its number, its reason, a breakpoint's number or a step, the error its condition failed with if any, then its
+     * frames, the outermost first.
      *
      * @throws TurborelException SQLSTATE 08006 if it is for no reason, or malformed
      */
     public static function pause(Reader $reader): Paused
     {
+        $number = $reader->u64();
         $breakpoint = match ($reader->u8()) {
             self::AT_BREAKPOINT => $reader->u32(),
             self::STEPPED => null,
             default => throw $reader->malformed('no pause is for this reason'),
         };
+        $failed = self::given($reader);
         $frames = [];
         for ($count = $reader->u32(); $count > 0; $count--) {
             $frames[] = self::frame($reader);
         }
 
-        return new Paused($breakpoint, $frames);
+        return new Paused($number, $breakpoint, $failed, $frames);
     }
 
     /**

@@ -69,7 +69,7 @@ final class SettingsTest extends CodecTestCase
 
     /**
      * Verifies: [CLIENT The connection URI] [CLIENT Where settings come from]:
-     * a URI of another scheme, of a path, of a key that names no setting, of
+     * a URI of another scheme, of a path of more than one segment, of a key that names no setting, of
      * a pair without `=`, or of a `%` not followed by two hexadecimal digits
      * is refused (SQLSTATE 08001); so is a word no setting takes, a port
      * that is no number, and no user.
@@ -77,7 +77,7 @@ final class SettingsTest extends CodecTestCase
     #[Test]
     public function aMalformedUriOrSettingIsRefused(): void
     {
-        foreach (['other://a@b', 'turborel://a@b/db', 'turborel://a@b/?colour=red', 'turborel://a@b/?tls_mode', 'turborel://a%4@b', 'turborel://a%FF@b'] as $uri) {
+        foreach (['other://a@b', 'turborel://a@b/db/more', 'turborel://a@b/?colour=red', 'turborel://a@b/?tls_mode', 'turborel://a%4@b', 'turborel://a%FF@b'] as $uri) {
             self::assertFailure(Invalid::SQLSTATE, Invalid::SQLCODE, static fn(): Options => Options::fromUri($uri));
         }
         foreach (['turborel://a@b/?tls_mode=always', 'turborel://a@b:port', 'turborel://a@b/?connect_timeout=-1', 'turborel://b'] as $uri) {

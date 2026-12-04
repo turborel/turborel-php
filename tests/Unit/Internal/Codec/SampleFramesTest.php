@@ -29,6 +29,7 @@ use Turborel\Internal\Codec\Request\Extras;
 use Turborel\Internal\Codec\Request\Fetch;
 use Turborel\Internal\Codec\Request\Hello;
 use Turborel\Internal\Codec\Request\Lob;
+use Turborel\Internal\Codec\Request\Opening;
 use Turborel\Internal\Codec\Request\Ping;
 use Turborel\Internal\Codec\Request\Prepare;
 use Turborel\Internal\Codec\Request\Query;
@@ -43,7 +44,7 @@ use Turborel\Value\LobKind;
 
 /**
  * Turborel's sample frames, `doc/client/05-protocol-frames.tsv`, copied
- * into the fixtures at Turborel's commit 45cb0d7f (RULES.md D12): every
+ * into the fixtures at Turborel's commit 3a07189e (RULES.md D12): every
  * server frame decoded as its meaning says, every client frame encoded
  * byte for byte, and the compressed ones inflated.
  */
@@ -54,7 +55,7 @@ use Turborel\Value\LobKind;
 #[CoversClass(TurborelException::class)]
 final class SampleFramesTest extends CodecTestCase
 {
-    /** The copy of the file, at Turborel's commit 45cb0d7f. */
+    /** The copy of the file, at Turborel's commit 3a07189e. */
     private const string FILE = __DIR__ . '/../../../Fixtures/05-protocol-frames.tsv';
 
     /**
@@ -80,7 +81,7 @@ final class SampleFramesTest extends CodecTestCase
             $names[] = $name;
         }
         self::assertSame(array_unique($names), $names, 'each name once');
-        self::assertCount(167, $names);
+        self::assertCount(173, $names);
     }
 
     /**
@@ -157,6 +158,8 @@ final class SampleFramesTest extends CodecTestCase
             'hello-attribute-longest' => new Hello('ANN', 'trust', '', [], [[str_repeat('a', 64), str_repeat('v', 1024)]]),
             'hello-attributes-most' => new Hello('ANN', 'trust', '', [], $attributes),
             'hello-scram' => new Hello('ANN', 'scram-sha-256', 'n,,n=,r=abc', []),
+            'hello-database' => new Hello('ANN', 'trust', '', [], new Opening([], 'SALES')),
+            'hello-role' => new Hello('ANN', 'trust', '', [], new Opening([], null, 'CLERK')),
             'answer' => new Answer('c=biws,r=abc,p=xyz'),
             'answer-empty' => new Answer(''),
             'cancel' => new Cancel(str_repeat("\xA5", 16)),
@@ -183,6 +186,7 @@ final class SampleFramesTest extends CodecTestCase
             'ping' => new Ping(),
             'reset' => new Reset(),
             'change-user' => new ChangeUser('BOB', 'password', 'secret'),
+            'change-user-role' => new ChangeUser('BOB', 'password', 'secret', 'CLERK'),
             'copy-in' => new CopyIn('S.T', ['ID', 'NAME'], true),
             'copy-in-every-column' => new CopyIn('T'),
             'copy-data' => new CopyData([['1', null], ['2', 'b']]),
@@ -208,7 +212,8 @@ final class SampleFramesTest extends CodecTestCase
             'debug-break' => Debug::break(RoutineKind::Procedure, 'ANN', 'RAISE_PAY', 4, 'PCT > 5'),
             'debug-clear' => Debug::clear(1),
             'debug-breakpoints' => Debug::of(Debug::BREAKPOINTS),
-            'debug-resume' => Debug::resume(Action::Over),
+            'debug-resume' => Debug::resume(1, Action::Over),
+            'debug-text' => Debug::text(RoutineKind::Procedure, 'ANN', 'RAISE_PAY'),
             'debug-interrupt' => Debug::of(Debug::INTERRUPT),
             'debug-stack' => Debug::of(Debug::STACK),
         ];
@@ -243,7 +248,7 @@ final class SampleFramesTest extends CodecTestCase
     private static function replies(): iterable
     {
         yield 'challenge' => ['Challenge r=abcdef,s=c2FsdA==,i=4096'];
-        yield 'ready' => ['Ready ANN, key A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5, ping, turborel 0.0.0 (alpha)'];
+        yield 'ready' => ['Ready ANN, key A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5, ping, turborel 0.1.0'];
         yield 'prepared' => ['Prepared 1, parameters CHARACTER VARYING(32767) varying, NUMERIC(10,0); columns K NUMERIC(10,0) NOT NULL, ? CHARACTER VARYING(5)'];
         yield 'prepared-empty' => ['Prepared 2, parameters ; columns '];
         yield 'prepared-declared' => ['Prepared 1, parameters CHARACTER VARYING(32767) varying, NUMERIC(10,0); columns K NUMERIC(10,0) NOT NULL declared INTEGER/INTEGER'];
@@ -273,7 +278,7 @@ final class SampleFramesTest extends CodecTestCase
         yield 'notice' => ['Notice 01004 string data, right truncation'];
         yield 'notice-diagnostics' => ['Notice 01004 string data, right truncation {severity=WARNING, detail=cut to 4}'];
         yield 'pong' => ['Pong'];
-        yield 'status-server-version' => ['Status SERVER_VERSION=turborel 0.0.0 (alpha)'];
+        yield 'status-server-version' => ['Status SERVER_VERSION=turborel 0.1.0'];
         yield 'status-authorization' => ['Status AUTHORIZATION=ANN'];
         yield 'status-schema' => ['Status SCHEMA=ANN'];
         yield 'status-read-only' => ['Status READ_ONLY=NO'];
@@ -383,10 +388,12 @@ final class SampleFramesTest extends CodecTestCase
         yield 'debugged-breakpoint' => ['Debugged breakpoint #1 ANN.RAISE_PAY line 4'];
         yield 'debugged-breakpoints' => ['Debugged breakpoints #1 ANN.RAISE_PAY line 4'];
         yield 'debugged-running' => ['Debugged stack running'];
-        yield 'debugged-stack' => ['Debugged stack breakpoint 1: procedure ANN.RAISE_PAY (ANN.RAISE_PAY) at 1 line 4:3 [PCT INTEGER 10] [N INTEGER NULL] [C closed SELECT ID FROM STAFF]'];
-        yield 'event-paused' => ['Event paused breakpoint 1: procedure ANN.RAISE_PAY (ANN.RAISE_PAY) at 1 line 4:3 [PCT INTEGER 10] [N INTEGER NULL] [C closed SELECT ID FROM STAFF]'];
+        yield 'debugged-stack' => ['Debugged stack pause 1 breakpoint 1: procedure ANN.RAISE_PAY (ANN.RAISE_PAY) at 1 line 4:3 [PCT INTEGER 10] [N INTEGER NULL] [C closed SELECT ID FROM STAFF]'];
+        yield 'event-paused' => ['Event paused pause 1 breakpoint 1: procedure ANN.RAISE_PAY (ANN.RAISE_PAY) at 1 line 4:3 [PCT INTEGER 10] [N INTEGER NULL] [C closed SELECT ID FROM STAFF]'];
         yield 'event-timed-out' => ['Event timedout'];
-        yield 'event-cancelled' => ['Event cancelled'];
+        yield 'event-canceled' => ['Event cancelled'];
         yield 'event-ended' => ['Event ended'];
+        yield 'event-paused-failed' => ['Event paused pause 2 breakpoint 1 failed no Z: '];
+        yield 'debugged-text' => ['Debugged text ANN.RAISE_PAY: "CREATE PROCEDURE RAISE_PAY ()\\nBEGIN\\nEND"'];
     }
 }

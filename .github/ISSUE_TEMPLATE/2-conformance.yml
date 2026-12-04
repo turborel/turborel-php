@@ -13,7 +13,7 @@ body:
       label: Departs from
       options:
         - The protocol spec (doc/client/05-protocol.md)
-        - turborel-client's behaviour (doc/client/02-library.md, 02-library-connections.md)
+        - turborel-client's behaviour (doc/client/03-library.md, 04-library-connections.md)
     validations:
       required: true
   - type: input

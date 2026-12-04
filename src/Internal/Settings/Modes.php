@@ -9,6 +9,7 @@ use Turborel\Session\Tls;
 use Turborel\Session\Verification;
 use Turborel\Settings\TlsFiles;
 use Turborel\Settings\TlsMode;
+use Turborel\Settings\TlsOffer;
 use Turborel\TurborelException;
 
 /**
@@ -23,11 +24,11 @@ use Turborel\TurborelException;
 final class Modes
 {
     /**
-     * The TLS of `$mode`, trusting and presenting what `$files` name; none of `disable`.
+     * The TLS of `$mode`, trusting and presenting what `$files` name, of the least version `$offer` names; none of `disable`.
      *
      * @throws TurborelException SQLSTATE 08006 if a file cannot be read, a verifying mode trusts no authority, or a certificate has no key
      */
-    public static function tls(TlsMode $mode, TlsFiles $files): ?Tls
+    public static function tls(TlsMode $mode, TlsFiles $files, TlsOffer $offer = new TlsOffer()): ?Tls
     {
         $tls = match ($mode) {
             TlsMode::Disable => null,
@@ -35,6 +36,7 @@ final class Modes
             TlsMode::VerifyCa => Tls::roots($files->roots, $files->systemRoots)->verifying(Verification::Authority),
             TlsMode::VerifyFull => Tls::roots($files->roots, $files->systemRoots),
         };
+        $tls = $tls?->leastVersion($offer->leastVersion);
         if ($tls === null || $files->certificate === null) {
             return $tls;
         }

@@ -119,7 +119,7 @@ final class SessionTest extends LiveTestCase
     {
         $connection = self::owner();
         $told = $connection->settings();
-        self::assertSame(['ANN', 'ANN', 'NO', 'turborel 0.0.0 (alpha)', 'NO', 'YES'], [$told['AUTHORIZATION'] ?? null, $told['SCHEMA'] ?? null,
+        self::assertSame(['ANN', 'ANN', 'NO', 'turborel 0.1.0', 'NO', 'YES'], [$told['AUTHORIZATION'] ?? null, $told['SCHEMA'] ?? null,
             $told['READ_ONLY'] ?? null, $told['SERVER_VERSION'] ?? null, $told['SERVER_READ_ONLY'] ?? null, $told['OWNER'] ?? null]);
         self::assertArrayHasKey('CATALOG', $told);
         self::assertSame(['+00:00', 'READ COMMITTED'], [$connection->setting('SESSION.TIME_ZONE'), $connection->setting('TRANSACTION.ISOLATION')]);

@@ -39,7 +39,7 @@ $event = $debugger->wait(1.0);
 if ($event?->kind === EventKind::Paused) {
     $top = $event->paused->frames[count($event->paused->frames) - 1];
     echo $top->origin?->name, ' line ', $top->place->line, PHP_EOL;
-    $debugger->resume(Action::Over);
+    $debugger->resume($event->paused->number, Action::Over);
 } else {
     echo 'no pause within a second', PHP_EOL;
 }
@@ -51,12 +51,14 @@ no pause within a second
 ```
 
 Had the other session called COUNT_UP, `wait` would have given the
-pause: its breakpoint's number, and its frames, the outermost first,
+pause: its number, which `resume` names, its breakpoint's number, and
+its frames, the outermost first,
 each with its routine, its line and column, and its parameters and
 variables by name, type and value. `resume` lets it go on: `Action::Into`
 to its next statement in whatever frame, `Over` to the next of this
 frame, `Out` to the next of the frame it returns to, or `Continue` to a
 breakpoint; `interrupt` pauses a running session at its next statement.
+`text` gives a routine's whole definition, the text its lines count in.
 
 ## When a pause ends by itself
 

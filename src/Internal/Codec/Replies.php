@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Turborel\Internal\Codec;
 
 use Turborel\Debug\Breakpoint;
+use Turborel\Debug\RoutineText;
 use Turborel\Internal\Codec\Reply\Challenge;
 use Turborel\Internal\Codec\Reply\Complete;
 use Turborel\Internal\Codec\Reply\Debugged;
@@ -69,7 +70,7 @@ final class Replies
     }
 
     /**
-     * A Debugged: what it gives, then a connection's ID, a breakpoint, the breakpoints, or a paused flag and the pause.
+     * A Debugged: what it gives, then a connection's ID, a breakpoint, the breakpoints, a paused flag and the pause, or a text.
      *
      * @throws TurborelException SQLSTATE 08006 if it is of no kind, or malformed
      */
@@ -81,6 +82,7 @@ final class Replies
             Debugged::BREAKPOINT => DebugCodec::breakpoint($reader),
             Debugged::BREAKPOINTS => self::breakpoints($reader),
             Debugged::STACK => $reader->flag() ? DebugCodec::pause($reader) : null,
+            Debugged::TEXT => new RoutineText($reader->string(), $reader->string(), $reader->string()),
             default => throw $reader->malformed('no Debug reply is of this kind'),
         };
 

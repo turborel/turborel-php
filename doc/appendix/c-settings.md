@@ -3,7 +3,7 @@
 [Contents](README.md)
 
 Each connection setting has one name, the same in `Options`, a URI's
-query and a service file. Ten of them may come from the environment.
+query and a service file. Twelve of them may come from the environment.
 
 | Setting | Variable | What it says | Default |
 |---|---|---|---|
@@ -24,6 +24,10 @@ query and a service file. Ten of them may come from the environment.
 | `tls_system_roots` | | `true` to trust the platform's authorities too | `false` |
 | `tls_certificate`, `tls_key` | | PEM files of the client's certificate chain and key, to present | none |
 | `server_name` | | The name the server's certificate is checked against | the host's |
+| `tls_least_version` | | `1.2` or `1.3`, the least TLS version taken | `1.3` |
+| `tls_key_exchange` | | The key exchange groups, comma-separated, in order; PHP's openssl offers its own, so only the default is taken | `X25519MLKEM768,X25519,SECP256R1,SECP384R1` |
+| `database` | TURBOREL_DATABASE | The database to open, of those the server serves *(extension)*; a URI's path names it too | the server's default |
+| `role` | TURBOREL_ROLE | The role the session sets as it signs in, as SET ROLE would *(extension)* | the user's default role |
 
 `~` is the home directory: HOME, else on Windows USERPROFILE.
 

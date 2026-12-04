@@ -117,14 +117,29 @@ final class Debugger
     }
 
     /**
-     * The paused target told to go on as `$how` says: to the next statement, into a routine it invokes (`Into`) or not
-     * (`Over`), to the next of the frame it returns to (`Out`), or to a breakpoint (`Continue`).
+     * The target's pause `$pause`, its number, told to go on as `$how` says: to the next statement, into a routine it invokes
+     * (`Into`) or not (`Over`), to the next of the frame it returns to (`Out`), or to a breakpoint (`Continue`).
      *
-     * @throws TurborelException SQLSTATE TBD01 if the target is not paused, or this connection is attached to none
+     * @throws TurborelException SQLSTATE TBD01 if the target is not paused at that pause, or has been resumed from it, or this
+     *                           connection is attached to none
      */
-    public function resume(Action $how): void
+    public function resume(int|string $pause, Action $how): void
     {
-        $this->done(Debug::resume($how));
+        $this->done(Debug::resume($pause, $how));
+    }
+
+    /**
+     * The definition of the `$kind` routine `$schema`.`$name`, or of the trigger so named: its specific name, and the whole
+     * text its lines and places count in. An empty schema is the session's default.
+     *
+     * @throws TurborelException SQLCODE -104 (42000) if the user holds no DEBUG on it; -103 if there is no such routine;
+     *                           SQLSTATE TBD01 if this connection is attached to none
+     */
+    public function text(RoutineKind $kind, string $schema, string $name): RoutineText
+    {
+        $text = $this->debugged(Debug::text($kind, $schema, $name), Debugged::TEXT);
+
+        return $text instanceof RoutineText ? $text : throw $this->wire->lose('the server sent no text');
     }
 
     /**
@@ -165,11 +180,11 @@ final class Debugger
     /**
      * What Debugged gives back to `$request`, of `$what`.
      *
-     * @return int|string|Breakpoint|list<Breakpoint>|Paused|null
+     * @return int|string|Breakpoint|list<Breakpoint>|Paused|RoutineText|null
      *
      * @throws TurborelException the server's refusal; SQLSTATE 08006 if `debugger` was not granted, or another reply comes
      */
-    private function debugged(Debug $request, int $what): int|string|Breakpoint|array|Paused|null
+    private function debugged(Debug $request, int $what): int|string|Breakpoint|array|Paused|RoutineText|null
     {
         (new Control($this->wire))->needs(Capability::DEBUGGER);
         $this->wire->send($request);

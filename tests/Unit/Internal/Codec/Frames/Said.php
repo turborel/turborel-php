@@ -9,6 +9,7 @@ use Turborel\Debug\Cursor;
 use Turborel\Debug\Frame;
 use Turborel\Debug\Named;
 use Turborel\Debug\Paused;
+use Turborel\Debug\RoutineText;
 use Turborel\Internal\Codec\Completion;
 use Turborel\Internal\Codec\Failure;
 use Turborel\Internal\Codec\Reply\Challenge;
@@ -66,11 +67,11 @@ final class Said
     /**
      * What a Debugged gives: a connection's ID, a breakpoint, the breakpoints, or a pause, none of a target running.
      *
-     * @param int|string|Breakpoint|list<Breakpoint>|Paused|null $value
+     * @param int|string|Breakpoint|list<Breakpoint>|Paused|RoutineText|null $value
      *
      * @throws TurborelException never, every value having a literal
      */
-    private static function debugged(int|string|Breakpoint|array|Paused|null $value): string
+    private static function debugged(int|string|Breakpoint|array|Paused|RoutineText|null $value): string
     {
         $breakpoint = static fn(Breakpoint $b): string => "#{$b->number} {$b->schema}.{$b->name} line {$b->line}" . ($b->condition === null ? '' : " if {$b->condition}");
 
@@ -79,6 +80,7 @@ final class Said
             $value instanceof Breakpoint => 'breakpoint ' . $breakpoint($value),
             \is_array($value) => 'breakpoints ' . implode('; ', array_map($breakpoint, $value)),
             $value instanceof Paused => 'stack ' . self::paused($value),
+            $value instanceof RoutineText => "text {$value->schema}.{$value->specificName}: " . json_encode($value->text),
             default => 'stack running',
         };
     }
@@ -95,7 +97,7 @@ final class Said
             . ' [' . self::named($f->scope->parameters) . '] [' . self::named($f->scope->variables) . '] ['
             . implode(', ', array_map(static fn(Cursor $c): string => "{$c->name} " . ($c->open ? 'open' : 'closed') . " {$c->query}", $f->scope->cursors)) . ']';
 
-        return ($paused->breakpoint === null ? 'step' : "breakpoint {$paused->breakpoint}") . ': ' . implode(' / ', array_map($frame, $paused->frames));
+        return "pause {$paused->number} " . ($paused->breakpoint === null ? 'step' : "breakpoint {$paused->breakpoint}") . ($paused->failed === null ? '' : " failed {$paused->failed}") . ': ' . implode(' / ', array_map($frame, $paused->frames));
     }
 
     /**

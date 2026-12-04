@@ -50,7 +50,7 @@ $connection->terminate();
 ```
 
 ```text
-turborel 0.0.0 (alpha), as ANN
+turborel 0.1.0, as ANN
 ```
 
 The user is read as an identifier, so `ann` logs in as ANN. A login the
@@ -67,7 +67,10 @@ SSL_CERT_FILE and SSL_CERT_DIR name if either is set.
 key as well, for the mechanism `certificate`. The server's certificate
 must be signed by an authority trusted and be of the host's name, or of
 the name `forServerName` gives; else the handshake fails with SQLSTATE
-08006.
+08006. TLS 1.3 alone is taken unless `leastVersion('1.2')` takes 1.2
+too, and the key exchange groups offered are OpenSSL's own, from
+OpenSSL 3.5 the hybrid X25519MLKEM768 first. PHP's openssl reads a
+client certificate from its files alone.
 
 ```php
 use Turborel\Session\Connection;
@@ -105,7 +108,11 @@ A connection asks the server for every capability but compression, and
 the server grants those it has. `new Offer()` is that offer;
 `Offer::none()` asks for none, `->compressed()` adds compression, and
 `->attribute($name, $value)` adds a connection attribute, which the
-server shows in INFORMATION_SCHEMA.CONNECTION_ATTRIBUTES. `granted()`
+server shows in INFORMATION_SCHEMA.CONNECTION_ATTRIBUTES.
+`->database($name)` names the database to open *(extension)*, refused
+at login if the server does not serve it (SQLSTATE 08004), and
+`->role($name)` the role the session sets as it begins *(extension)*,
+refused if it is not granted (SQLSTATE 0P000). `granted()`
 gives what was granted, and a method that needs a capability not granted
 fails, before it sends anything, with SQLSTATE 08006.
 

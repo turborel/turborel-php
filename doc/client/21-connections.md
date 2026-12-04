@@ -32,7 +32,7 @@ final class Connection
     public function query(string $sql): Outcome;
     public function ping(): void;
     public function reset(): void;
-    public function changeUser(string $user, Mechanism $mechanism): void;
+    public function changeUser(string $user, Mechanism $mechanism, ?string $role = null): void;
     public function terminate(): void;
     public function disconnect(): void;
 }
@@ -61,7 +61,8 @@ capabilities granted, in the spec's order; `setting` and `settings`
 give the session's settings as the server last told them. `ping` asks
 whether the server and the connection are alive, `reset` puts the
 session back as it was at login, and `changeUser` authenticates the
-connection again as another user, each only where granted.
+connection again as another user, of the role `$role` if named, each
+only where granted; refused, it fails the connection.
 
 `query` runs one statement; [Statements and Cursors](22-statements.md)
 describes it with the rest of a session's statements. `setReadTimeout` bounds each
@@ -87,7 +88,9 @@ their slow derivation; `lookups()` counts its hits and misses.
 | SQLSTATE | SQLCODE | When |
 |---|---|---|
 | 28000 | -919 | A secret over plain TCP; the server refusing the user, the password or the certificate; SCRAM's exchange refused |
-| 08004 | -919 | The server refusing the connection, as of a protocol version it does not speak |
+| 08004 | -919 | The server refusing the connection: of a protocol version it does not speak, past SERVER.MAX_CONNECTIONS, before Hello is read, or naming a database it does not serve |
+| 08T01 | -919 | The database held REFUSED, at login or at the next request: not to be retried, and no other host is tried |
+| 0P000 | -104 | A role named at login or by `changeUser` not granted to the user or to PUBLIC; the connection closed |
 | 08006 | -919 | The server not reached, TLS failing, a wait run out, a reply that cannot be read, a capability not granted, or the connection lost |
 | 40002 | -913 | Terminate's commit failing |
 | | | The ROLLBACK of `disconnect` failing, the connection kept, its transaction open |

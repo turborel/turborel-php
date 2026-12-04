@@ -21,8 +21,8 @@ final readonly class Hello implements Request
     /**
      * The request of its fields.
      *
-     * @param list<string>                $capabilities
-     * @param list<array{string, string}> $attributes
+     * @param list<string>                        $capabilities
+     * @param list<array{string, string}>|Opening $tail
      */
     public function __construct(
         /** Who the client says it is. */
@@ -34,8 +34,8 @@ final readonly class Hello implements Request
         public string $initial,
         /** The capabilities asked for, by name. */
         public array $capabilities,
-        /** The connection's attributes, each a name and a value; its tail. */
-        public array $attributes = [],
+        /** @var list<array{string, string}>|Opening $tail its tail: the connection's attributes, and the database and role to open with */
+        public array|Opening $tail = [],
     ) {}
 
     /**
@@ -47,7 +47,10 @@ final readonly class Hello implements Request
     {
         $writer = (new Writer())->u32(Turborel::PROTOCOL_VERSION)->string($this->user)->string($this->mechanism)
             ->bytes($this->initial)->strings($this->capabilities);
-        Tail::writeAttributes($writer, $this->attributes);
+        $tail = $this->tail instanceof Opening ? $this->tail : new Opening($this->tail);
+        Tail::writeAttributes($writer, $tail->attributes);
+        Tail::writeString($writer, Tail::DATABASE, $tail->database);
+        Tail::writeString($writer, Tail::ROLE, $tail->role);
 
         return Frames::frame(Kind::HELLO, $writer->bytesWritten());
     }

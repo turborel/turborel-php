@@ -6,6 +6,7 @@ namespace Turborel\Internal\Codec\Request;
 
 use Turborel\Internal\Codec\Frames;
 use Turborel\Internal\Codec\Kind;
+use Turborel\Internal\Codec\Tail;
 use Turborel\Internal\Codec\Writer;
 use Turborel\TurborelException;
 
@@ -27,6 +28,8 @@ final readonly class ChangeUser implements Request
         #[\SensitiveParameter]
         /** The mechanism's first bytes. */
         public string $initial,
+        /** The role to take, tag 22; none for the user's default. */
+        public ?string $role = null,
     ) {}
 
     /**
@@ -37,6 +40,7 @@ final readonly class ChangeUser implements Request
     public function encode(): string
     {
         $writer = (new Writer())->string($this->user)->string($this->mechanism)->bytes($this->initial);
+        Tail::writeString($writer, Tail::ROLE, $this->role);
 
         return Frames::frame(Kind::CHANGE_USER, $writer->bytesWritten());
     }

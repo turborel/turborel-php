@@ -56,6 +56,24 @@ final class Tail
     /** Tag 20, of Prepared: a CALL's procedure and its `?` marks' modes, granted `parameter-modes`. */
     public const int CALLED = 20;
 
+    /** Tag 21, of Hello: the database to open. */
+    public const int DATABASE = 21;
+
+    /** Tag 22, of Hello and ChangeUser: the role to take. */
+    public const int ROLE = 22;
+
+    /**
+     * Writes tag `$tag` and `$value`, a string, unless it is none.
+     *
+     * @throws TurborelException SQLSTATE 22021 if it is not UTF-8
+     */
+    public static function writeString(Writer $writer, int $tag, ?string $value): void
+    {
+        if ($value !== null) {
+            $writer->u8($tag)->string($value);
+        }
+    }
+
     /** [DESIGN] The most attributes a message takes [PROTOCOL The tail]. */
     public const int MAX_ATTRIBUTES = 32;
 
