@@ -13,6 +13,7 @@ use Turborel\Session\Trust;
 use Turborel\Settings\Options;
 use Turborel\Settings\Role;
 use Turborel\Settings\Settings;
+use Turborel\Settings\TlsMode;
 use Turborel\Tests\Server\LiveServer;
 use Turborel\Tests\Support\LiveTestCase;
 use Turborel\TurborelException;
@@ -131,6 +132,39 @@ final class ConnectingBySettingsTest extends LiveTestCase
         $byCertificate->terminate();
         $bound = (clone $base)->set(Options::TLS_MODE, 'require')->set(Options::CHANNEL_BINDING, 'require');
         self::assertFailure('28000', -919, static fn(): Connection => Settings::resolveIn($bound, self::none())->connect());
+    }
+
+    /**
+     * Verifies: [CLIENT TLS by mode] [CLIENT Where settings come from] [CLIENT Connecting by settings]:
+     * settings that name no mode take `verify-full`: with no authority
+     * trusted the connection is refused, saying to trust one by `tls_roots`
+     * or to choose a weaker mode knowingly; a certificate not of the name
+     * checked is refused, saying the same of the certificate; with the
+     * run's authority it connects, and BOB's SCRAM binds its channel, as
+     * the default requires over TLS that verifies.
+     *
+     * @throws TurborelException never from the connection that is kept
+     */
+    #[Test]
+    public function theDefaultVerifiesAndSaysWhatToDo(): void
+    {
+        $server = self::server();
+        $base = (new Options())->set(Options::USER, 'bob')->set(Options::PASSWORD, LiveServer::BOB_PASSWORD)->set(Options::HOST, 'localhost')
+            ->set(Options::PORT, (string) LiveServer::PORT)->set(Options::PASSFILE, '/no/such/passfile');
+        foreach ([[$base, 'by tls_roots'], [(clone $base)->set(Options::TLS_ROOTS, $server->pki->authority)->set(Options::SERVER_NAME, 'wrong.example'), "the server's certificate does not verify"]] as [$options, $said]) {
+            try {
+                Settings::resolveIn($options, self::none())->connect();
+                self::fail($said);
+            } catch (TurborelException $refused) {
+                self::assertStringContainsString($said, $refused->getMessage());
+                self::assertStringContainsString('choose a weaker tls_mode knowingly', $refused->getMessage());
+            }
+        }
+        $verified = Settings::resolveIn((clone $base)->set(Options::TLS_ROOTS, $server->pki->authority), self::none());
+        self::assertSame(TlsMode::VerifyFull, $verified->tlsMode);
+        $connection = $verified->connect();
+        self::assertSame(['BOB', 'TLSv1.3'], [$connection->authorization(), $connection->wire()->stream->tlsProtocol()]);
+        $connection->terminate();
     }
 
     /**

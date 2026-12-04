@@ -90,7 +90,7 @@ final class Options
 
     /** The environment's variables, each the setting it gives. */
     public const array ENVIRONMENT = ['TURBOREL_HOST' => self::HOST, 'TURBOREL_PORT' => self::PORT, 'TURBOREL_USER' => self::USER,
-        'TURBOREL_PASSWORD' => self::PASSWORD, 'TURBOREL_TLS_MODE' => self::TLS_MODE, 'TURBOREL_APPLICATION_NAME' => self::APPLICATION_NAME,
+        'TURBOREL_PASSWORD' => self::PASSWORD, 'TURBOREL_TLS_MODE' => self::TLS_MODE, 'TURBOREL_TLS_ROOTS' => self::TLS_ROOTS, 'TURBOREL_APPLICATION_NAME' => self::APPLICATION_NAME,
         'TURBOREL_CONNECT_TIMEOUT' => self::CONNECT_TIMEOUT, 'TURBOREL_SERVICE' => self::SERVICE, 'TURBOREL_SERVICE_FILE' => self::SERVICE_FILE,
         'TURBOREL_PASSFILE' => self::PASSFILE, 'TURBOREL_DATABASE' => self::DATABASE, 'TURBOREL_ROLE' => self::ROLE];
 

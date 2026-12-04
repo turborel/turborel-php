@@ -103,7 +103,7 @@ final class SettingsTest extends CodecTestCase
         $explicit = (new Options())->set(Options::TLS_MODE, 'verify-ca');
         $settings = Settings::resolveIn($explicit, $environment);
         self::assertEquals([Host::tcp('prod-db', 7500)], $settings->hosts, 'the service over the environment');
-        self::assertSame([TlsMode::VerifyCa, 'env-user', null, ChannelBinding::Prefer], [$settings->tlsMode, $settings->user, $settings->applicationName, $settings->channelBinding]);
+        self::assertSame([TlsMode::VerifyCa, 'env-user', null, null], [$settings->tlsMode, $settings->user, $settings->applicationName, $settings->channelBinding]);
         $explicit->set(Options::SERVICE, 'test');
         self::assertEquals([Host::tcp('test-db', 7600)], Settings::resolveIn($explicit, $environment)->hosts, 'the program names the service');
     }

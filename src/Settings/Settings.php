@@ -57,8 +57,8 @@ final readonly class Settings
         private ?string $password,
         /** How TLS is used. */
         public TlsMode $tlsMode,
-        /** Whether SCRAM binds its channel. */
-        public ChannelBinding $channelBinding,
+        /** Whether SCRAM binds its channel, as named; none named, as `bindingFor` says. */
+        public ?ChannelBinding $channelBinding,
         /** The program's name, as it tells the server. */
         public ?string $applicationName,
         /** How long each step of connecting waits, in seconds; none, no limit. */
@@ -128,6 +128,20 @@ final readonly class Settings
         return Files::service($file, $name);
     }
 
+    /**
+     * The channel binding of a connection whose mechanism binds one if `$binds`, over TLS if `$overTls`: the one named; none
+     * named, `require` where it binds over TLS the mode verifies, else `prefer`, as turborel-client's `binding_for`
+     * [CLIENT Where settings come from].
+     */
+    public function bindingFor(bool $binds, bool $overTls): ChannelBinding
+    {
+        if ($this->channelBinding !== null) {
+            return $this->channelBinding;
+        }
+
+        return $binds && $overTls && $this->tlsMode->verifies() ? ChannelBinding::Require : ChannelBinding::Prefer;
+    }
+
     /** The password to prove at `$host`: the settings', else the password file's for the host, its port and the user. */
     public function passwordFor(Host $host): ?string
     {
@@ -189,8 +203,8 @@ final readonly class Settings
             HostList::of($options->get(Options::HOST) ?? self::DEFAULT_HOST, $options->get(Options::PORT) ?? ''),
             $user,
             $options->get(Options::PASSWORD),
-            self::read($options, Options::TLS_MODE, static fn(string $k, string $t): TlsMode => Words::word(TlsMode::class, $k, $t), TlsMode::Prefer),
-            self::read($options, Options::CHANNEL_BINDING, static fn(string $k, string $t): ChannelBinding => Words::word(ChannelBinding::class, $k, $t), ChannelBinding::Prefer),
+            self::read($options, Options::TLS_MODE, static fn(string $k, string $t): TlsMode => Words::word(TlsMode::class, $k, $t), TlsMode::VerifyFull),
+            self::read($options, Options::CHANNEL_BINDING, static fn(string $k, string $t): ChannelBinding => Words::word(ChannelBinding::class, $k, $t), null),
             $options->get(Options::APPLICATION_NAME),
             self::read($options, Options::CONNECT_TIMEOUT, Words::seconds(...), Timeouts::CONNECT_WITHIN),
             $options->get(Options::PASSFILE) ?? self::atHome(self::DEFAULT_PASSFILE),

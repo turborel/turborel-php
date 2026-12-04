@@ -11,6 +11,8 @@ use Turborel\Internal\Settings\Invalid;
 use Turborel\Internal\Settings\Modes;
 use Turborel\Internal\Tls\Context;
 use Turborel\Internal\Tls\Offer;
+use Turborel\Internal\Transport\Opener;
+use Turborel\Session\ChannelBinding;
 use Turborel\Session\Tls;
 use Turborel\Settings\Options;
 use Turborel\Settings\Settings;
@@ -92,6 +94,62 @@ final class OpeningSettingsTest extends CodecTestCase
         }
         self::assertFailure(Invalid::SQLSTATE, Invalid::SQLCODE, static fn(): Tls => Tls::unverified()->leastVersion('1.0'));
         self::assertSame([Offer::DEFAULT_GROUPS, '1.3'], [(new TlsOffer())->keyExchange, Modes::tls(TlsMode::Require, new TlsFiles())?->leastVersion]);
+    }
+
+    /**
+     * Verifies: [CLIENT Where settings come from] [CLIENT TLS by mode]:
+     * settings that name no `tls_mode` take `verify-full`, a weaker mode
+     * named taken from any layer, and TURBOREL_TLS_ROOTS names the
+     * authorities trusted, the URI's over it. With no `channel_binding`
+     * named, SCRAM over TLS the mode verifies requires one, and anything
+     * else prefers one; each condition flipped alone from all three true
+     * gives `prefer`; one named is taken whatever they are.
+     *
+     * @throws TurborelException never from the settings read
+     */
+    #[Test]
+    public function tlsModeIsVerifyFullAndBindingRequiredOverVerifiedTls(): void
+    {
+        self::assertSame(TlsMode::VerifyFull, self::resolved('turborel://ann@h')->tlsMode, 'none named');
+        foreach (['disable', 'prefer', 'require', 'verify-ca'] as $word) {
+            self::assertSame($word, self::resolved("turborel://ann@h/?tls_mode={$word}")->tlsMode->value);
+            self::assertSame($word, self::resolved('turborel://ann@h', ['TURBOREL_TLS_MODE' => $word])->tlsMode->value);
+        }
+        self::assertSame('/etc/turborel/ca.pem', self::resolved('turborel://ann@h', ['TURBOREL_TLS_ROOTS' => '/etc/turborel/ca.pem'])->tls->roots);
+        self::assertSame('mine.pem', self::resolved('turborel://ann@h/?tls_roots=mine.pem', ['TURBOREL_TLS_ROOTS' => '/etc/turborel/ca.pem'])->tls->roots);
+        $verified = self::resolved('turborel://ann@h/?tls_mode=verify-full');
+        self::assertSame([ChannelBinding::Require, ChannelBinding::Prefer, ChannelBinding::Prefer], [$verified->bindingFor(true, true), $verified->bindingFor(false, true), $verified->bindingFor(true, false)]);
+        self::assertSame(ChannelBinding::Prefer, self::resolved('turborel://ann@h/?tls_mode=require')->bindingFor(true, true), 'TLS unverified');
+        self::assertSame(ChannelBinding::Require, self::resolved('turborel://ann@h/?tls_mode=verify-ca')->bindingFor(true, true));
+        foreach (ChannelBinding::cases() as $binding) {
+            self::assertSame($binding, self::resolved("turborel://ann@h/?tls_mode=require&channel_binding={$binding->value}")->bindingFor(false, false));
+        }
+    }
+
+    /**
+     * Verifies: [CLIENT TLS by mode] [CLIENT Connecting]: a connection the
+     * default `verify-full` refuses says why and what to do: with no
+     * authority trusted, to trust one by `tls_roots` or choose a weaker mode
+     * knowingly; a certificate that does not verify, to trust its authority
+     * or choose a weaker mode; a server offering no TLS, to offer it or
+     * connect over plain TCP knowingly; another failure has no advice.
+     *
+     * @throws TurborelException never from the advice
+     */
+    #[Test]
+    public function aRefusalOfTheDefaultSaysWhatToDo(): void
+    {
+        try {
+            Modes::tls(TlsMode::VerifyFull, new TlsFiles());
+            self::fail('no authority trusted');
+        } catch (TurborelException $refused) {
+            self::assertSame(['08006', Modes::untrusted(TlsMode::VerifyFull)], [$refused->getSqlState(), $refused->getMessage()]);
+            self::assertStringContainsString('tls_mode verify-full verifies the server\'s certificate: name the PEM file of the authority that signed it by tls_roots', $refused->getMessage());
+        }
+        self::assertStringStartsWith("; the server's certificate does not verify: trust the authority", Opener::advice('error:0A000086:SSL routines::certificate verify failed'));
+        self::assertStringStartsWith("; the server's certificate does not verify", Opener::advice("Peer certificate CN=`localhost' did not match expected CN=`db'"));
+        self::assertStringStartsWith('; the server offers no TLS here: offer it by the server\'s SERVER.TLS', Opener::advice('error:0A00010B:SSL routines::wrong version number'));
+        self::assertSame('', Opener::advice('no shared group'));
     }
 
     /**

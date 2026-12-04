@@ -129,13 +129,14 @@ final readonly class Failover
     private function proof(Host $host, Target $target): Mechanism
     {
         $password = $this->settings->passwordFor($host);
+        $overTls = $target->tls !== null && !$target->isLocal();
+        $binding = $this->settings->bindingFor($password !== null, $overTls);
         $proof = match (true) {
-            $password !== null => (new Scram($password))->channelBinding($this->settings->channelBinding)->withCache($this->settings->keyCache),
+            $password !== null => (new Scram($password))->channelBinding($binding)->withCache($this->settings->keyCache),
             $this->settings->tls->certificate !== null => new Certificate(),
             default => new Trust(),
         };
-        $binds = $proof instanceof Scram && $target->tls !== null && !$target->isLocal();
-        if ($this->settings->channelBinding === ChannelBinding::Require && !$binds) {
+        if ($binding === ChannelBinding::Require && !($proof instanceof Scram && $overTls)) {
             throw ConnectionFailure::refused('channel binding is required: SCRAM over TLS alone binds one');
         }
 

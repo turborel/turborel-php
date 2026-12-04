@@ -118,10 +118,33 @@ final class Opener
         if ($secured !== true) {
             $stream->close();
 
-            throw ConnectionFailure::because('the TLS handshake failed: ' . ($warning ?? 'the server did not answer in time'));
+            $why = $warning ?? 'the server did not answer in time';
+
+            throw ConnectionFailure::because('the TLS handshake failed: ' . $why . self::advice($why));
         }
 
         return new TlsChannel(Context::peerCertificate($resource));
+    }
+
+    /**
+     * What a client whose handshake failed for `$why`, PHP's warning, may do, as turborel-client's `tls.rs` advises: a
+     * certificate refused is trusted by naming its authority, or a weaker mode chosen knowingly; a server that answers with
+     * no TLS, or ends the handshake unanswered, is reached over plain TCP only by a mode chosen knowingly; another failure has
+     * no advice.
+     */
+    public static function advice(string $why): string
+    {
+        if (preg_match('/certificate verify failed|did not match expected/i', $why) === 1) {
+            return "; the server's certificate does not verify: trust the authority that signed it by tls_roots (the turborel "
+                . "command's --tls FILE), or choose a weaker tls_mode knowingly (--tls-mode), as require, which encrypts without "
+                . 'verifying';
+        }
+        if (preg_match('/wrong version number|packet length too long|unexpected eof|reset by peer|did not answer in time|record layer failure/i', $why) === 1) {
+            return "; the server offers no TLS here: offer it by the server's SERVER.TLS, or connect over plain TCP knowingly, by "
+                . "tls_mode disable or prefer (the turborel command's --tls-mode)";
+        }
+
+        return '';
     }
 
     /**

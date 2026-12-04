@@ -81,7 +81,7 @@ use Turborel\Pdo\Pdo;
 use Turborel\TurborelException;
 
 try {
-    $db = new Connection('turborel://ann@db.example/?tls_mode=verify-full', password: 'ann\'s');
+    $db = new Connection('turborel://ann@db.example/?tls_roots=/etc/turborel/ca.pem', password: 'ann\'s');
     $staff = $db->prepare('SELECT ID, NAME FROM STAFF WHERE ID < ? ORDER BY ID');
     $staff->execute([3]);
     foreach ($staff->fetchAll(Pdo::FETCH_ASSOC) as $row) {
@@ -91,6 +91,11 @@ try {
     echo $failure->getSqlState(), ' ', $failure->getSqlCode(), ': ', $failure->getMessage(), PHP_EOL;
 }
 ```
+
+A connection takes TLS and verifies the server's certificate, `verify-full`,
+unless its settings name a weaker `tls_mode`; `tls_roots`, or
+TURBOREL_TLS_ROOTS, names the authority that signed it, and
+`turboreld --dir DB tls init` makes a server a certificate that verifies.
 
 ## The manual
 

@@ -25,7 +25,7 @@ final readonly class Settings
     public array $hosts;
     public string $user;
     public TlsMode $tlsMode;
-    public ChannelBinding $channelBinding;
+    public ?ChannelBinding $channelBinding;
     public ?string $applicationName;
     public ?float $connectTimeout;
     public ?string $passfile;
@@ -41,6 +41,7 @@ final readonly class Settings
     public static function fromUri(string $uri): self;
     public static function service(string $file, string $name): Options;
     public function passwordFor(Host $host): ?string;
+    public function bindingFor(bool $binds, bool $overTls): ChannelBinding;
     public function connect(): Connection;
     public function timeouts(): Timeouts;
 }
@@ -66,8 +67,10 @@ layer over another. `environment` reads the variables of
 the environment name, over the environment, over the defaults, and
 reads them; `resolveIn` reads the environment through the function
 given. `passwordFor` gives the password of a host: the settings', else
-the password file's. Neither `Options` nor `Settings` shows a password
-to `var_dump`.
+the password file's. `bindingFor` gives a connection's channel binding:
+the one named, else `require` for a mechanism that binds over TLS the
+mode verifies, and `prefer` elsewhere. Neither `Options` nor `Settings`
+shows a password to `var_dump`.
 
 `connect` tries each host in order, or at random, and each address its
 name resolves to, as `tls_mode` says, each step within the connect

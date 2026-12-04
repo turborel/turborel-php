@@ -24,12 +24,27 @@ use Turborel\TurborelException;
 final class Modes
 {
     /**
+     * Why a mode that verifies cannot, trusting no authority, and what to do, as turborel-client's `tls/modes.rs` says it:
+     * `verify-full` is the default, so a first connection meets this.
+     */
+    public static function untrusted(TlsMode $mode): string
+    {
+        return "no certificate authority is trusted, and tls_mode {$mode->value} verifies the server's certificate: name the PEM "
+            . "file of the authority that signed it by tls_roots (the turborel command's --tls FILE), or trust the platform's by "
+            . 'tls_system_roots (--tls-system-roots), or choose a weaker tls_mode knowingly (--tls-mode), as require, which '
+            . 'encrypts without verifying, or disable, which is plain TCP';
+    }
+
+    /**
      * The TLS of `$mode`, trusting and presenting what `$files` name, of the least version `$offer` names; none of `disable`.
      *
      * @throws TurborelException SQLSTATE 08006 if a file cannot be read, a verifying mode trusts no authority, or a certificate has no key
      */
     public static function tls(TlsMode $mode, TlsFiles $files, TlsOffer $offer = new TlsOffer()): ?Tls
     {
+        if ($mode->verifies() && $files->roots === null && !$files->systemRoots) {
+            throw ConnectionFailure::because(self::untrusted($mode));
+        }
         $tls = match ($mode) {
             TlsMode::Disable => null,
             TlsMode::Prefer, TlsMode::Require => Tls::unverified(),

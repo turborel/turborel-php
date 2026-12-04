@@ -56,7 +56,7 @@ echo $settings->tlsMode->value, ', ', $settings->connectTimeout, ' seconds', PHP
 ```text
 db1.example:7600
 db2.example:7500
-prefer, 30 seconds
+verify-full, 30 seconds
 ```
 
 `Settings::resolve` reads the process's environment; `resolveIn`, as
@@ -133,8 +133,8 @@ session sees.
 
 ## TLS by mode
 
-`tls_mode` says how a connection over TCP uses TLS; a Unix socket or a
-named pipe uses none.
+`tls_mode` says how a connection over TCP uses TLS, `verify-full` unless
+the settings name another; a Unix socket or a named pipe uses none.
 
 | Mode | TLS | The server's certificate |
 |---|---|---|
@@ -145,7 +145,14 @@ named pipe uses none.
 | `verify-full` | Always | Signed by an authority trusted, and of the server's name |
 
 `verify-ca` and `verify-full` need the authorities trusted:
-`tls_roots`, or `tls_system_roots=true`. The name checked is
+`tls_roots`, or TURBOREL_TLS_ROOTS, or `tls_system_roots=true`. A
+connection the default refuses says why and what to do: with no
+authority trusted, or a certificate that does not verify, trust the
+authority that signed it by `tls_roots`, or choose a weaker mode
+knowingly, as `require`, which encrypts without verifying; with a server
+that offers no TLS, offer it by its SERVER.TLS, or connect over plain
+TCP knowingly, by `disable` or `prefer`. `turboreld --dir DB tls init`
+makes a server a certificate the default verifies. The name checked is
 `server_name`, else the host's. Under `prefer`, a server reached whose
 TLS handshake fails is connected to again over plain TCP.
 
@@ -161,7 +168,9 @@ reads one from a file alone; one held in memory is not taken.
 `channel_binding` says whether SCRAM binds its exchange to the TLS
 connection: `prefer` binds where it can, `disable` never, and `require`
 refuses settings whose mechanism binds nothing, a connection not over
-TLS, or a password not proved by SCRAM (SQLSTATE 28000). The binding is
+TLS, or a password not proved by SCRAM (SQLSTATE 28000). Named by
+none, it is `require` where SCRAM runs over TLS that `verify-ca` or
+`verify-full` verifies, and `prefer` elsewhere. The binding is
 `tls-server-end-point`, of the server's certificate.
 
 The settings keep one SCRAM key cache for every connection they make,
