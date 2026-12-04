@@ -82,7 +82,9 @@ final readonly class Failover
         if ($this->settings->loadBalance === LoadBalance::Random) {
             $hosts = (new \Random\Randomizer())->shuffleArray($hosts);
         }
-        $tls = Modes::tls($this->settings->tlsMode, $this->settings->tls, $this->settings->tlsOffer);
+        // A local socket uses no TLS, so settings of local hosts alone need no authority trusted, whatever the mode.
+        $tcp = array_filter($hosts, static fn(Host $host): bool => !$host->isLocal()) !== [];
+        $tls = $tcp ? Modes::tls($this->settings->tlsMode, $this->settings->tls, $this->settings->tlsOffer) : null;
         $tried = [];
         foreach ($hosts as $host) {
             foreach (Addresses::targets($host, $this->settings->tls->serverName, $tls) as [$at, $target]) {

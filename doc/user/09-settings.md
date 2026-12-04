@@ -140,7 +140,8 @@ session sees.
 ## TLS by mode
 
 `tls_mode` says how a connection over TCP uses TLS, `verify-full` unless
-the settings name another; a Unix socket or a named pipe uses none.
+the settings name another; a Unix socket or a named pipe uses none, so
+settings that name local sockets alone need no authority trusted.
 
 | Mode | TLS | The server's certificate |
 |---|---|---|

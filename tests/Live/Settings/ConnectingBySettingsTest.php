@@ -141,7 +141,8 @@ final class ConnectingBySettingsTest extends LiveTestCase
      * or to choose a weaker mode knowingly; a certificate not of the name
      * checked is refused, saying the same of the certificate; with the
      * run's authority it connects, and BOB's SCRAM binds its channel, as
-     * the default requires over TLS that verifies.
+     * the default requires over TLS that verifies. Settings of a Unix socket
+     * alone use no TLS, so connect with no authority trusted.
      *
      * @throws TurborelException never from the connection that is kept
      */
@@ -165,6 +166,11 @@ final class ConnectingBySettingsTest extends LiveTestCase
         $connection = $verified->connect();
         self::assertSame(['BOB', 'TLSv1.3'], [$connection->authorization(), $connection->wire()->stream->tlsProtocol()]);
         $connection->terminate();
+        $local = Settings::resolveIn((new Options())->set(Options::USER, 'ann')->set(Options::HOST, $server->socket()), self::none());
+        self::assertSame([TlsMode::VerifyFull, null], [$local->tlsMode, $local->tls->roots]);
+        $socket = $local->connect();
+        self::assertSame(['ANN', null], [$socket->authorization(), $socket->wire()->stream->tlsProtocol()], 'a local socket needs no authority');
+        $socket->terminate();
     }
 
     /**
