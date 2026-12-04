@@ -45,6 +45,9 @@ final class LiveServer
     /** The server of this run, once started. */
     private static ?self $started = null;
 
+    /** @var array{resource, int}|null the server that takes TCP over TLS alone, and its port, once started */
+    private static ?array $tlsAlone = null;
+
     /**
      * The running server at `$directory`.
      *
@@ -76,6 +79,40 @@ final class LiveServer
         }
 
         return self::$started;
+    }
+
+    /**
+     * The port of a second server of this run, in memory, that takes TCP connections over TLS alone, started if it is not.
+     *
+     * @throws \RuntimeException if it cannot be started
+     */
+    public function tlsAlonePort(): int
+    {
+        if (self::$tlsAlone === null) {
+            $named = (string) getenv(self::VARIABLE);
+            $settings = ['SERVER.HOST' => '127.0.0.1', 'SERVER.PORT' => '0', 'SERVER.TLS' => 'REQUIRED',
+                'SERVER.TLS_CERTIFICATE' => $this->pki->serverCertificate, 'SERVER.TLS_KEY' => $this->pki->serverKey];
+            $process = proc_open([...self::command($named, $this->directory), '--memory', '--owner', 'ann', ...self::arguments($settings)], [
+                0 => ['pipe', 'r'], 1 => ['file', "{$this->directory}/tls-alone.out", 'a'], 2 => ['pipe', 'w'],
+            ], $pipes);
+            if (!\is_resource($process) || !isset($pipes[0], $pipes[2])) {
+                throw new \RuntimeException('the second turboreld cannot be started');
+            }
+            fwrite($pipes[0], self::ANN_PASSWORD . "\n");
+            fclose($pipes[0]);
+            $said = self::awaitListening($pipes[2]);
+            $port = preg_match('/127\.0\.0\.1:(\d+)/', $said, $at) === 1 ? (int) $at[1] : throw new \RuntimeException("no port in: {$said}");
+            self::$tlsAlone = [$process, $port];
+            register_shutdown_function(static function (): void {
+                if (self::$tlsAlone !== null) {
+                    proc_terminate(self::$tlsAlone[0]);
+                    proc_close(self::$tlsAlone[0]);
+                    self::$tlsAlone = null;
+                }
+            });
+        }
+
+        return self::$tlsAlone[1];
     }
 
     /** The path of its Unix socket. */
@@ -145,6 +182,19 @@ final class LiveServer
             'SERVER.TLS' => 'ON', 'SERVER.TLS_CERTIFICATE' => $pki->serverCertificate, 'SERVER.TLS_KEY' => $pki->serverKey,
             'SERVER.TLS_CLIENT_CA' => $pki->authority, 'SERVER.TRUST_LOCAL' => 'ON', 'SERVER.LOGIN_DELAY_MS' => '0',
         ];
+
+        return self::arguments($settings);
+    }
+
+    /**
+     * `$settings`, each by its name, as turboreld's arguments.
+     *
+     * @param array<string, string> $settings
+     *
+     * @return list<string>
+     */
+    private static function arguments(array $settings): array
+    {
         $arguments = [];
         foreach ($settings as $name => $value) {
             array_push($arguments, '--set', "{$name}={$value}");
@@ -177,11 +227,11 @@ final class LiveServer
     }
 
     /**
-     * Waits for the server to say it listens, on `$output`, its standard error, at most START_WITHIN seconds.
+     * Waits for the server to say it listens, on `$output`, its standard error, at most START_WITHIN seconds: what it said.
      *
      * @param resource $output
      */
-    private static function awaitListening(mixed $output): void
+    private static function awaitListening(mixed $output): string
     {
         $deadline = time() + self::START_WITHIN;
         $said = '';
@@ -195,6 +245,8 @@ final class LiveServer
         if (!str_contains($said, 'listening')) {
             throw new \RuntimeException("turboreld did not start: {$said}");
         }
+
+        return $said;
     }
 
     /** Stops the server, waiting on its own process, and removes its directory. */
