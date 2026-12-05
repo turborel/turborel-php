@@ -151,8 +151,29 @@ final class ValueCodecTest extends CodecTestCase
     }
 
     /**
+     * Verifies: [PROTOCOL Values] [PROTOCOL Data types]: no value is written with
+     * tag 18 or 19, the large object types' tags: of every value the codec
+     * writes, a large object's is tag 20, held whole, or 21, by its locator.
+     *
+     * @throws TurborelException never, the values being in range
+     */
+    #[Test]
+    public function noValueIsWrittenWithTag18Or19(): void
+    {
+        $tags = [];
+        foreach (self::values() as [$value]) {
+            $tags[] = \ord(ValueWriter::write(self::writer(), $value)->bytesWritten()[0]);
+        }
+        $tags[] = \ord(ValueWriter::write(self::writer(), new Lob(LobKind::Character, 'text'))->bytesWritten()[0]);
+        $tags[] = \ord(ValueWriter::write(self::writer(), new LobLocator(LobKind::Binary, 7, 3, 3))->bytesWritten()[0]);
+        self::assertSame([], array_values(array_intersect($tags, [18, 19])));
+        self::assertContains(20, $tags);
+        self::assertContains(21, $tags);
+    }
+
+    /**
      * Verifies: [PROTOCOL Values] [PROTOCOL Frames]: a value a reader
-     * cannot take fails the connection: a tag of no value, a displacement
+     * cannot take fails the connection: a tag of no value, tags 18 and 19 among them, the large object types', a displacement
      * past an i16, a DECFLOAT not in its one form, a large object of no
      * kind or a character one not UTF-8, a UUID not of 16 octets, a
      * multiset past 65535 elements.
@@ -168,14 +189,13 @@ final class ValueCodecTest extends CodecTestCase
      * Verifies: [PROTOCOL Values and fields] [DESIGN] D8: a value whose
      * body turborel's reader cannot take fails with the value's own error,
      * not of class 08, as turborel-client gives it: a truth value of 2 or
-     * damaged JSON with SQLCODE -916, JSON past 256 MiB with -900; tags 18
-     * and 19, the server's stored form, with -916.
+     * damaged JSON with SQLCODE -916, JSON past 256 MiB with -900.
      */
     #[Test]
     public function aValueTheReaderCannotTakeFailsAsItself(): void
     {
         $refused = [['0E 02', ValueFailure::CORRUPT], ['19 01 00 00 00 01', ValueFailure::CORRUPT], ['19 01 00 00 10', ValueFailure::UNSUPPORTED],
-            ['12', ValueFailure::CORRUPT], ['13', ValueFailure::CORRUPT]];
+        ];
         foreach ($refused as [$bytes, $sqlState]) {
             self::assertFailure($sqlState, $sqlState === ValueFailure::CORRUPT ? ValueFailure::CORRUPT_CODE : ValueFailure::UNSUPPORTED_CODE, static fn(): mixed => ValueCodec::read(self::reader(self::hex($bytes))));
         }
@@ -189,6 +209,8 @@ final class ValueCodecTest extends CodecTestCase
     public static function malformed(): iterable
     {
         yield 'tag 28' => ['1C'];
+        yield 'tag 18, a type\'s alone' => ['12 00 00 00 00'];
+        yield 'tag 19, a type\'s alone' => ['13 00 00 00 00'];
         yield 'a displacement past an i16' => ['0B 00 00 00 00 01 00 00 00 00 00 00 00 00 00'];
         yield 'a DECFLOAT with a trailing zero' => ['0F 0A ' . str_repeat('00 ', 15) . '00 00 00 00'];
         yield 'a DECFLOAT out of range' => ['0F 01 ' . str_repeat('00 ', 15) . '01 18 00 00'];

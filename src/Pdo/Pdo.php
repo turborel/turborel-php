@@ -68,6 +68,30 @@ final class Pdo
     /** How failures are told: by exception, the one way this API tells them. */
     public const int ERRMODE_EXCEPTION = 2;
 
-    /** The cursor's orientation of a fetch: the next row, the one this API reads. */
+    /** The cursor's orientation of a fetch: the next row. */
     public const int FETCH_ORI_NEXT = 0;
+
+    /** The cursor's orientation of a fetch, of a scrollable cursor: the row before. */
+    public const int FETCH_ORI_PRIOR = 1;
+
+    /** The cursor's orientation of a fetch, of a scrollable cursor: the first row. */
+    public const int FETCH_ORI_FIRST = 2;
+
+    /** The cursor's orientation of a fetch, of a scrollable cursor: the last row. */
+    public const int FETCH_ORI_LAST = 3;
+
+    /** The cursor's orientation of a fetch, of a scrollable cursor: the row of the offset, from 1, or from the last if negative. */
+    public const int FETCH_ORI_ABS = 4;
+
+    /** The cursor's orientation of a fetch, of a scrollable cursor: the offset's rows on, or back if negative. */
+    public const int FETCH_ORI_REL = 5;
+
+    /** The statement's attribute, of `prepare`'s options: its cursor's kind. */
+    public const int ATTR_CURSOR = 10;
+
+    /** A cursor read forward alone, the default. */
+    public const int CURSOR_FWDONLY = 0;
+
+    /** A scrollable cursor, moved by each fetch's orientation. */
+    public const int CURSOR_SCROLL = 1;
 }

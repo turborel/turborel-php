@@ -10,6 +10,8 @@ use Turborel\Internal\Codec\Reply\Ready;
 use Turborel\Internal\Codec\Request\Answer;
 use Turborel\Internal\Codec\Request\Hello;
 use Turborel\Internal\Codec\Request\Opening;
+use Turborel\Internal\Codec\Tail;
+use Turborel\Internal\Settings\Invalid;
 use Turborel\Session\Mechanism;
 use Turborel\Session\Offer;
 use Turborel\TurborelException;
@@ -26,10 +28,16 @@ final class Login
     /**
      * Logs in over `$wire` as `$user`, by `$mechanism`, asking for what `$offer` asks: the server's Ready.
      *
-     * @throws TurborelException the server's refusal, or SQLSTATE 08006 if it sends no Ready
+     * @throws TurborelException the server's refusal; SQLSTATE 08001 of attributes past their bounds, before Hello is sent;
+     *                           08006 if it sends no Ready
      */
     public static function logIn(Wire $wire, string $user, Mechanism $mechanism, Offer $offer): Ready
     {
+        if (!Tail::bounded($offer->attributes)) {
+            $wire->stream->close();
+
+            throw Invalid::because('the connection attributes are past their bounds: at most 32, a name of 1 to 64 bytes, a value of at most 1024');
+        }
         try {
             return self::exchange($wire, $user, $mechanism, $offer);
         } catch (TurborelException $refused) {

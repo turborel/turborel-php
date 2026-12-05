@@ -39,7 +39,9 @@ failure. `query` and `execute` queue requests, run as the connection's
 time, reading each window's replies before the next is written, and
 gives one `Piped` for each, in order: its `outcome`, or its `failure`,
 the requests after it run. Under autocommit each request is its own
-transaction.
+transaction. A pipeline holds no cursor, so a query's rows come whole;
+a cursor, a scrollable one too, is opened by the connection's
+`openCursor` ([Statements and Cursors](22-statements.md)).
 
 Under `OnError::Skip` the batch stops at its first failure: a savepoint
 `TURBOREL_PIPELINE_n` is set before each request but the first, the

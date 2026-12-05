@@ -28,6 +28,7 @@ use Turborel\Internal\Codec\Request\Ping;
 use Turborel\Internal\Codec\Request\Request;
 use Turborel\Internal\ConnectionFailure;
 use Turborel\Internal\Misuse;
+use Turborel\Internal\Settings\Fences;
 use Turborel\Internal\Transport\Stream;
 use Turborel\Session\Notice as PublicNotice;
 use Turborel\TurborelException;
@@ -67,6 +68,9 @@ final class Wire
 
     /** Whether a copy is under way, when only its rows, its end and Ping are sent. */
     public bool $copying = false;
+
+    /** @var (\Closure(string): void)|null told once the server says it serves nothing more (SQLSTATE TBS01 or TBR04), as the settings that made the connection pass it then */
+    public ?\Closure $onFenced = null;
 
     /** The number the next statement prepared takes, from 0, wrapping past a u32. */
     public int $nextStatement = 0;
@@ -162,6 +166,9 @@ final class Wire
      */
     public function failed(TurborelException $failure): TurborelException
     {
+        if ($this->onFenced !== null && Fences::says($failure)) {
+            ($this->onFenced)($failure->getSqlState());
+        }
         if ($failure->endsConnection()) {
             $this->lost = $failure;
             $this->stream->ended(self::ENDED_WITHIN);
@@ -323,7 +330,9 @@ final class Wire
             $this->told->position = $reply->completion->counts->position ?? $this->told->position;
             $this->told->completed = $reply->completion;
         } elseif ($reply instanceof Error) {
-            [$this->active, $this->warning] = [$reply->failure->state->active, null];
+            // Of class 40 the transaction was rolled back, so none is active, whatever the flag says.
+            $rolledBack = str_starts_with($reply->failure->sqlstate, '40');
+            [$this->active, $this->warning] = [$reply->failure->state->active && !$rolledBack, null];
         } elseif ($reply instanceof Description) {
             [$this->active, $this->warning] = [true, null];
         } elseif ($reply instanceof Rows || $reply instanceof Suspended

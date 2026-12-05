@@ -37,6 +37,7 @@ use Turborel\Internal\Codec\Request\Request;
 use Turborel\Internal\Codec\Request\Reset;
 use Turborel\Internal\Codec\Request\Terminate;
 use Turborel\Session\Capability;
+use Turborel\Statements\Orientation;
 use Turborel\Tests\Support\CodecTestCase;
 use Turborel\Tests\Unit\Internal\Codec\Frames\Said;
 use Turborel\TurborelException;
@@ -44,10 +45,11 @@ use Turborel\Value\LobKind;
 
 /**
  * Turborel's sample frames, `doc/client/05-protocol-frames.tsv`, copied
- * into the fixtures at Turborel's commit 3a07189e (RULES.md D12): every
+ * into the fixtures at Turborel's commit 6ed0dbdf (RULES.md D12): every
  * server frame decoded as its meaning says, every client frame encoded
  * byte for byte, and the compressed ones inflated.
  */
+#[CoversClass(Orientation::class)]
 #[CoversNamespace('Turborel\\Internal')]
 #[CoversNamespace('Turborel\\Type')]
 #[CoversNamespace('Turborel\\Value')]
@@ -55,7 +57,7 @@ use Turborel\Value\LobKind;
 #[CoversClass(TurborelException::class)]
 final class SampleFramesTest extends CodecTestCase
 {
-    /** The copy of the file, at Turborel's commit 3a07189e. */
+    /** The copy of the file, at Turborel's commit 6ed0dbdf. */
     private const string FILE = __DIR__ . '/../../../Fixtures/05-protocol-frames.tsv';
 
     /**
@@ -81,7 +83,7 @@ final class SampleFramesTest extends CodecTestCase
             $names[] = $name;
         }
         self::assertSame(array_unique($names), $names, 'each name once');
-        self::assertCount(173, $names);
+        self::assertCount(176, $names);
     }
 
     /**
@@ -171,6 +173,9 @@ final class SampleFramesTest extends CodecTestCase
             'execute' => new Execute(1, [null, '', true], 2),
             'execute-cursor' => new Execute(1, [], 0, true, new Extras([['a', 'b']], 7)),
             'fetch' => new Fetch(1, 100),
+            'fetch-prior' => new Fetch(1, 1, 0, Orientation::prior()),
+            'fetch-absolute' => new Fetch(1, 1, 0, Orientation::absolute(-2)),
+            'execute-scroll' => new Execute(1, [], 10, false, new Extras([], 0, true)),
             'fetch-cursor' => new Fetch(1, 0xFFFF_FFFF, 7),
             'close' => new Close(1),
             'close-cursor' => new Close(1, 7),

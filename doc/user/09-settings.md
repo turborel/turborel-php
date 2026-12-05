@@ -125,7 +125,11 @@ deposed or takes over, passes once it is open: a round of the hosts
 that kept none, one refusing so, is made again after a wait, each twice
 the one before and at least as long as the round took, all within
 `connect_timeout` from the first round. With `connect_timeout=0` no
-round is made again. With none kept, the failure names each address and why (SQLSTATE
+round is made again. A server that answers SQLSTATE TBS01, its database
+fenced as a newer opener took its store's directory, or TBR04, a member
+removed from its replica group, serves nothing
+until it is stopped: the settings take it for gone, pass it for the next
+host, and never connect to it again on their own. With none kept, the failure names each address and why (SQLSTATE
 08001; 28000 if the last refused the user).
 
 `target=read-write` keeps a server that takes changes, a server alone or

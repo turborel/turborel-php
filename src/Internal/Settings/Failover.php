@@ -88,16 +88,26 @@ final readonly class Failover
         $tried = [];
         foreach ($hosts as $host) {
             foreach (Addresses::targets($host, $this->settings->tls->serverName, $tls) as [$at, $target]) {
+                $gone = $this->settings->fences->of($at);
+                if ($gone !== null) {
+                    // A server found serving nothing more is gone to these settings, and is never connected to again on their own.
+                    $tried[] = [$at, new TurborelException("it serves nothing more (SQLSTATE {$gone}), so these settings pass it", $gone, Fences::SQLCODE)];
+
+                    continue;
+                }
                 try {
                     if ($target instanceof TurborelException) {
                         throw $target;
                     }
 
-                    return $this->attempt($host, $target);
+                    return $this->watched($at, $this->attempt($host, $target));
                 } catch (TurborelException $failure) {
                     if ($failure->getSqlState() === self::NOT_RETRIED) {
                         // A refusal not to be retried ends the connecting, as the server told it [CLIENT Several servers].
                         throw $failure;
+                    }
+                    if (Fences::says($failure)) {
+                        $this->settings->fences->fence($at, $failure->getSqlState());
                     }
                     $tried[] = [$at, $failure];
                 }
@@ -105,6 +115,15 @@ final readonly class Failover
         }
 
         return $tried;
+    }
+
+    /** `$connection`, made to `$at`, whose server these settings take for gone once it says it serves nothing more. */
+    private function watched(string $at, Connection $connection): Connection
+    {
+        $fences = $this->settings->fences;
+        $connection->wire()->onFenced = static fn(string $sqlstate) => $fences->fence($at, $sqlstate);
+
+        return $connection;
     }
 
     /**

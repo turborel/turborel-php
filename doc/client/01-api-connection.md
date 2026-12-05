@@ -46,7 +46,9 @@ apart over its own, or from the driver's `Settings`. The URI's path is
 the DSN's database, `turborel://ann@db.example/sales` opening SALES.
 Its options are attributes set as it opens.
 
-`prepare` prepares a statement, its parameters written `?`; `query` runs
+`prepare` prepares a statement, its parameters written `?`, read by a
+scrollable cursor of the option ATTR_CURSOR CURSOR_SCROLL
+([Statements](02-api-statement.md)); `query` runs
 one at once, as written, so EXPLAIN and EXPLAIN ANALYZE, which the
 server refuses to prepare (SQLSTATE 42000), run through it, its rows read in the mode given; `exec` runs one and gives
 the rows it inserted, updated, deleted or merged, or a query returned.

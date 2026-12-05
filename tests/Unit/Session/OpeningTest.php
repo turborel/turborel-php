@@ -16,6 +16,7 @@ use Turborel\Session\Trust;
 use Turborel\Settings\Options;
 use Turborel\Settings\Settings;
 use Turborel\Tests\Support\CodecTestCase;
+use Turborel\Tests\Support\PlayedServer;
 use Turborel\TurborelException;
 
 /**
@@ -93,21 +94,12 @@ final class OpeningTest extends CodecTestCase
     #[Test]
     public function aRefusalNotToBeRetriedEndsTheConnecting(): void
     {
-        if (!\function_exists('pcntl_fork')) {
+        if (!PlayedServer::possible()) {
             self::markTestSkipped('PHP has no pcntl here');
         }
-        [$first, $firstPort] = self::listener();
-        [$second, $secondPort] = self::listener();
-        $child = pcntl_fork();
-        if ($child === 0) {
-            $accepted = stream_socket_accept($first, 10.0);
-            if ($accepted !== false) {
-                fread($accepted, 4096);
-                fwrite($accepted, self::error('08T01', -919, 'The account is suspended. Call support to restore it.'));
-                fclose($accepted);
-            }
-            posix_kill(posix_getpid(), \SIGKILL);
-        }
+        [$first, $firstPort] = PlayedServer::listener();
+        [$second, $secondPort] = PlayedServer::listener();
+        PlayedServer::serve($first, [PlayedServer::error('08T01', -919, 'The account is suspended. Call support to restore it.')]);
         $options = (new Options())->set(Options::HOST, "127.0.0.1:{$firstPort},127.0.0.1:{$secondPort}")->set(Options::USER, 'ann')
             ->set(Options::TLS_MODE, 'disable')->set(Options::PASSFILE, '/no/such/passfile')->set(Options::CONNECT_TIMEOUT, '5');
         try {
@@ -115,27 +107,34 @@ final class OpeningTest extends CodecTestCase
             self::fail('refused, not to be retried');
         } catch (TurborelException $refused) {
             self::assertSame(['08T01', -919, 'The account is suspended. Call support to restore it.'], [$refused->getSqlState(), $refused->getSqlCode(), $refused->getMessage()]);
-        } finally {
-            pcntl_waitpid($child, $status);
         }
         $read = [$second];
         [$write, $except] = [[], []];
         self::assertSame(0, stream_select($read, $write, $except, 0), 'the second host was never tried');
         fclose($first);
         fclose($second);
+        PlayedServer::reap();
     }
 
     /**
-     * A TCP listener on a port of the loopback's own, and its port.
+     * Verifies: [PROTOCOL The tail] [CLIENT What a connection asks for]:
+     * connection attributes past the protocol's bounds, more than 32, a name
+     * empty or past 64 bytes, or a value past 1024, refuse the connection
+     * before Hello is sent (SQLSTATE 08001), nothing written.
      *
-     * @return array{resource, int}
+     * @throws TurborelException never from the sockets
      */
-    private static function listener(): array
+    #[Test]
+    public function attributesPastTheirBoundsAreRefusedBeforeHello(): void
     {
-        $listener = stream_socket_server('tcp://127.0.0.1:0');
-        self::assertIsResource($listener);
-
-        return [$listener, (int) substr((string) strrchr((string) stream_socket_get_name($listener, false), ':'), 1)];
+        $offers = [new Offer([], array_fill(0, 33, ['a', 'b'])), (new Offer())->attribute('', 'v'), (new Offer())->attribute(str_repeat('n', 65), 'v'),
+            (new Offer())->attribute('application', str_repeat('v', 1025))];
+        foreach ($offers as $offer) {
+            [$client, $server] = self::sockets();
+            self::assertFailure('08001', -919, static fn(): Connection => Connection::open($client, 'ann', new Trust(), $offer));
+            self::assertSame('', (string) stream_get_contents($server), 'nothing sent');
+            fclose($server);
+        }
     }
 
     /**

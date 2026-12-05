@@ -69,6 +69,8 @@ final class AgentTest extends LiveTestCase
         self::assertFailure('08001', -919, static fn() => $agent->query("CONNECT TO 'nowhere'"));
         self::assertFailure('42000', -103, static fn() => $agent->query('DISCONNECT 5'));
         self::assertFailure('08003', -919, static fn() => $agent->query("DISCONNECT 'none'"));
+        self::assertSame(['BOB', false, 1], [$agent->current()->authorization(), $agent->current()->isLost(), \count($agent->query('VALUES 1')->rows)], "08002 and 08003 keep the program's connections");
+        $agent->query('ROLLBACK');
         self::assertNull($agent->warning());
         self::assertNotNull($agent->canceller());
         self::assertSame(0, $agent->queryInto("SET CONNECTION 'two'", new class implements Sink {

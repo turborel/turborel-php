@@ -59,13 +59,26 @@ type's name as `native_type`, as it was declared, as INTEGER, the whole
 type as SQL writes it as `turborel:decl_type`, as DECIMAL(9,2), the PDO
 type it reads as, its length and precision, and `not_null` among its
 flags where it takes no null.
-`closeCursor` lets its rows go.
+`closeCursor` lets its rows go, and closes a scrollable cursor.
+
+A statement prepared with the option ATTR_CURSOR of CURSOR_SCROLL, as
+`$db->prepare($sql, [Pdo::ATTR_CURSOR => Pdo::CURSOR_SCROLL])`, is read
+by a scrollable cursor: `fetch` moves it as `$cursorOrientation` says,
+FETCH_ORI_NEXT, FETCH_ORI_PRIOR, FETCH_ORI_FIRST, FETCH_ORI_LAST,
+FETCH_ORI_ABS of the row `$cursorOffset`, from 1, or from the last if
+negative, or FETCH_ORI_REL `$cursorOffset` rows on or back, and gives the
+row it moves to, false off either end. Granted `scroll`, the cursor is
+the server's, a row a fetch; else the rows are read whole as it
+executes, and moved through alike. CURSOR_FWDONLY, the default, reads
+forward alone. A statement `query` runs as written has no cursor of
+its own, its rows read whole, so it is read forward alone; a query to
+scroll is prepared.
 
 ## ERRORS
 
 | SQLSTATE | SQLCODE | When |
 |---|---|---|
-| TB910 | -910 | A parameter named, or a position not bound; a fetch mode not taken; an orientation other than the next row; a column not there; parameters given a statement run as written |
+| TB910 | -910 | A parameter named, or a position not bound; a fetch mode not taken; an orientation other than the next row, of a statement not prepared with CURSOR_SCROLL, or one of no orientation; a column not there; parameters given a statement run as written |
 | | | The statement's failure, the server's |
 
 ## EXAMPLES

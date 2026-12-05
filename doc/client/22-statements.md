@@ -17,8 +17,8 @@ final class Connection
     public function queryMany(string $sql): Ran;
     public function prepare(string $sql): Statement;
     public function execute(Statement $statement, array $values = []): Outcome;
-    public function openCursor(Statement $statement, array $values = [], int $rows = 0, int $cursor = 0): Batch;
-    public function fetch(Statement $statement, int $rows = 0, int $cursor = 0): Batch;
+    public function openCursor(Statement $statement, array $values = [], int $rows = 0, int $cursor = 0, bool $scroll = false): Batch;
+    public function fetch(Statement $statement, int $rows = 0, int $cursor = 0, ?Orientation $to = null): Batch;
     public function close(Statement $statement, int $cursor = 0): void;
     public function describe(Statement $statement): Statement;
     public function describeCursor(Statement $statement, int $cursor = 0): array;
@@ -36,7 +36,9 @@ final class Connection
 `Outcome` holds `columns`, `rows` and `completed`, and `isRows()`;
 `Streamed` holds `rows`, a count, and `completed`; `Ran` holds
 `outcomes` and `failure`; `Statement` holds `number`, `parameters` and
-`columns`; `Batch` holds `rows` and `more`. `Sink` takes `columns` and
+`columns`; `Batch` holds `rows` and `more`. An `Orientation`, made by
+`prior()`, `first()`, `last()`, `absolute($row)` or `relative($rows)`,
+holds its `kind` and `offset`. `Sink` takes `columns` and
 then `rows`, a batch at a time. A `Turborel\Type\Column` holds `name`,
 `type`, as its values' tag tells it, `notNull`, and, granted
 `declared-types`, `declared`: the type it was declared with, its
@@ -70,7 +72,17 @@ next, and `close` closes the cursor. Granted `cursors`, the cursor
 number keeps several of one statement open; granted `describe`,
 `describe` and `describeCursor` describe a statement and an open cursor
 again. Under autocommit, granted `fetch-ends`, a cursor's transaction
-ends as it does. `deallocate` destroys a statement.
+ends as it does.
+
+Granted `scroll` *(extension)*, `openCursor` with `$scroll` opens a
+query's cursor scrollable: read only, it stays open past its last row
+until `close` or the transaction's end, and `fetch` with `$to` moves it
+first, the row it moves to the first given. `absolute` counts from 1, or
+from the last if negative, and `relative` on, or back if negative. A
+move off either end gives no row and leaves the cursor there, open, and
+`more` false. A `fetch` without `$to` moves on to the next row. A cursor
+not scrollable refuses `$to` (SQLSTATE 42000); not granted `scroll`,
+either fails before anything is sent (SQLSTATE 08006). `deallocate` destroys a statement.
 
 `completed` gives the last statement's completion as a `Completed`:
 `sqlcode()`, `sqlstate()`, `active()`, `isWarning()`, and as granted

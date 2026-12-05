@@ -9,7 +9,7 @@ namespace Turborel\Tools;
  * manual prints them, its pages' titles among them: `[PROTOCOL Frames]`
  * cites doc/client/05-protocol.md, and `[CLIENT Pipelines]`
  * doc/client/03-library.md or 04-library-connections.md, copied at the
- * Turborel commit CONFORMANCE.md names, 41a79d2e. A heading the manual
+ * Turborel commit CONFORMANCE.md names, 6ed0dbdf. A heading the manual
  * changes is changed here in the same commit.
  */
 final class Headings
@@ -35,6 +35,6 @@ final class Headings
         'Connection Settings, Pipelines and Pools', 'Connecting by settings', 'Where settings come from', 'The connection URI',
         'The service file', 'The password file', 'Several servers', 'TLS by mode', 'Versions and key exchange',
         'A certificate held in memory', 'What the certificate says', 'Replacing credentials', 'Pipelines',
-        'Pools', 'The SCRAM key cache',
+        'Pools', 'The SCRAM key cache', 'Transactions over ranges',
     ];
 }

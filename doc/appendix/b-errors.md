@@ -16,7 +16,7 @@ characters of the SQLSTATE are its class.
 | 22018 | -301 | A UUID's text is not one, as turborel's CAST refuses it | no |
 | 22021 | -301 | A string is not UTF-8 | no |
 | 22032 | -301 | JSON text does not parse | no |
-| TB916 | -916 | A JSON stored form is damaged; a reply holds a value the driver cannot take, a truth or units byte not 0 or 1, a malformed condition, value tags 18 and 19, its statement failing alone after the rest of its replies are read past | no |
+| TB916 | -916 | A JSON stored form is damaged; a reply holds a value the driver cannot take, a truth or units byte not 0 or 1, a malformed condition, its statement failing alone after the rest of its replies are read past | no |
 | 0A000 | -900 | JSON is past turborel's limits, nested more than 128 deep or a stored form past 256 MiB; of a reply, its statement failing alone | no |
 | 2200N | -301 | An XML value's text is not well-formed content | no |
 | 22000 | -301 | The protocol has no value for a PHP value | no |
@@ -45,11 +45,13 @@ program meets most:
 | 22 | A data exception, as 22012 of a division by zero, or 2200W of an XML value that cannot be serialized | no |
 | 23 | An integrity constraint violation, as of a duplicate key | no |
 | 24 | An invalid cursor state | no |
+| 25 | An invalid transaction state, as 25006 of a change while DATABASE.READ_ONLY is ON; the transaction as the server says | no |
 | 26 | An invalid SQL statement name: a prepared statement that is no more | no |
 | 28 | Credentials refused: SQLCODE -919 as a connection is made, or as a change of user is refused | yes, of SQLCODE -919 |
-| 40 | A transaction rollback, as 40002 of a commit that fails | no |
+| 40 | A transaction rollback, as 40001 of a serialization failure or 40002 of a commit that fails; the transaction ended, never run again | no |
 | 42 | A syntax error or access rule violation, run or prepared, as 42000 of a table not defined; its SQLCODE tells which rule | no |
-| TB | turborel's own: TB920, SQLCODE -920, a statement cancelled; TBR01, SQLCODE -920, a replica that had not applied REPLICATION.READ_AFTER's position in time; TBD01, SQLCODE -910, a debugger's request its target's state does not allow *(extension)* | no |
+| TB | turborel's own: TB920, SQLCODE -920, a statement cancelled; TBR01, SQLCODE -920, a replica that had not applied REPLICATION.READ_AFTER's position in time; TBD01, SQLCODE -910, a debugger's request its target's state does not allow *(extension)*; TB911, a conflict, the statement undone and the transaction going on; TB918, a limit spent; TB910, TB912, TB914, TB915 and TB916 as the server sends them | no |
+| TBS01, TBR04 | SQLCODE -917: a database fenced, or a member removed from its replica group, which serves nothing more; settings pass that server for the next host | yes |
 
 A notice of the server's own comes as a `Turborel\Session\Notice`, never
 as a failure: 01T01, of severity NOTICE, tells that a reset or a change

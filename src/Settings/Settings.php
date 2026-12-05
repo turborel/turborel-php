@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Turborel\Settings;
 
+use Turborel\Internal\Codec\Tail;
 use Turborel\Internal\Settings\Failover;
+use Turborel\Internal\Settings\Fences;
 use Turborel\Internal\Settings\Files;
 use Turborel\Internal\Settings\HostList;
 use Turborel\Internal\Settings\Invalid;
@@ -43,6 +45,13 @@ final readonly class Settings
     public KeyCache $keyCache;
 
     /**
+     * The servers its connections found fenced (SQLSTATE TBS01), passed from then on.
+     *
+     * @internal
+     */
+    public Fences $fences;
+
+    /**
      * The settings of their parts.
      *
      * @param list<Host> $hosts
@@ -79,6 +88,7 @@ final readonly class Settings
         public ?string $role = null,
     ) {
         $this->keyCache = new KeyCache();
+        $this->fences = new Fences();
     }
 
     /**
@@ -200,6 +210,9 @@ final readonly class Settings
     private static function of(Options $options): self
     {
         $user = $options->get(Options::USER) ?? throw Invalid::because('no user is named: by the program, a service, or TURBOREL_USER');
+        if (\strlen($options->get(Options::APPLICATION_NAME) ?? '') > Tail::MAX_ATTRIBUTE_VALUE) {
+            throw Invalid::because('application_name is past 1024 bytes, the longest value of a connection attribute');
+        }
 
         // Read in turborel-client's order, so a failure names the first setting it does.
         return new self(

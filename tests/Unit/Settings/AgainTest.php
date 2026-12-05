@@ -7,13 +7,11 @@ namespace Turborel\Tests\Unit\Settings;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\CoversNamespace;
 use PHPUnit\Framework\Attributes\Test;
-use Turborel\Internal\Codec\Frames;
-use Turborel\Internal\Codec\Kind;
-use Turborel\Internal\Codec\Writer;
 use Turborel\Internal\Settings\Again;
 use Turborel\Settings\Options;
 use Turborel\Settings\Settings;
 use Turborel\Tests\Support\CodecTestCase;
+use Turborel\Tests\Support\PlayedServer;
 use Turborel\TurborelException;
 
 /**
@@ -63,19 +61,17 @@ final class AgainTest extends CodecTestCase
     #[Test]
     public function aServerReopeningIsConnectedToOnceOpen(): void
     {
-        if (!\function_exists('pcntl_fork')) {
+        if (!PlayedServer::possible()) {
             self::markTestSkipped('PHP has no pcntl here');
         }
-        $connection = self::settings(self::serving(['refuse', 'refuse', 'accept']), '5')->connect();
+        $connection = self::settings(self::serving([self::refused(), self::refused(), PlayedServer::ready()]), '5')->connect();
         self::assertSame('ANN', $connection->authorization());
         $connection->wire()->stream->close();
-        self::assertFailure('08T02', -919, static fn() => self::settings(self::serving(['refuse']), '0')->connect());
+        self::assertFailure('08T02', -919, static fn() => self::settings(self::serving([self::refused()]), '0')->connect());
         $began = hrtime(true);
-        self::assertFailure('08T02', -919, static fn() => self::settings(self::serving(array_fill(0, 20, 'refuse')), '1')->connect());
+        self::assertFailure('08T02', -919, static fn() => self::settings(self::serving(array_fill(0, 20, self::refused())), '1')->connect());
         self::assertLessThan(1.5, (hrtime(true) - $began) / 1e9, 'within the timeout');
-        while (pcntl_waitpid(-1, $status, \WNOHANG) > 0) {
-            // Each child that played a server is reaped.
-        }
+        PlayedServer::reap();
     }
 
     /**
@@ -92,36 +88,26 @@ final class AgainTest extends CodecTestCase
     }
 
     /**
-     * The port of a server a child process plays, answering each login in turn as `$script` says, `refuse` with 08T02 or
-     * `accept` with Ready, until it ends or a second passes with no connection.
+     * The port of a server a child process plays, answering each login in turn with its frames of `$answers`.
      *
-     * @param list<string> $script
-     *
-     * @throws TurborelException never, the frames being well formed
+     * @param list<string> $answers
      */
-    private static function serving(array $script): int
+    private static function serving(array $answers): int
     {
-        $listener = stream_socket_server('tcp://127.0.0.1:0');
-        self::assertIsResource($listener);
-        $port = (int) substr((string) strrchr((string) stream_socket_get_name($listener, false), ':'), 1);
-        $refuse = Frames::frame(Kind::ERROR, (new Writer())->u32(-919 & 0xFFFF_FFFF)->string('08T02')->string('the database is opening')->flag(false)->flag(false)->flag(false)->bytesWritten());
-        $accept = Frames::frame(Kind::READY, (new Writer())->string('ANN')->raw(str_repeat('k', 16))->strings([])->string('turborel 0.1.0')->bytesWritten());
-        if (pcntl_fork() === 0) {
-            foreach ($script as $step) {
-                $client = stream_socket_accept($listener, 1.0);
-                if ($client === false) {
-                    break;
-                }
-                fread($client, 4096);
-                fwrite($client, $step === 'accept' ? $accept : $refuse);
-                stream_socket_shutdown($client, \STREAM_SHUT_WR);
-                stream_get_contents($client);
-                fclose($client);
-            }
-            posix_kill(posix_getpid(), \SIGKILL);
-        }
+        [$listener, $port] = PlayedServer::listener();
+        PlayedServer::serve($listener, $answers);
         fclose($listener);
 
         return $port;
+    }
+
+    /**
+     * A refusal of 08T02, the database opening.
+     *
+     * @throws TurborelException never, the fields being in range
+     */
+    private static function refused(): string
+    {
+        return PlayedServer::error('08T02', -919, 'the database is opening');
     }
 }

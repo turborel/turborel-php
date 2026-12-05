@@ -24,6 +24,7 @@ use Turborel\Lobs\LobWriter;
 use Turborel\Pipeline\Pipeline;
 use Turborel\Statements\Batch;
 use Turborel\Statements\Completed;
+use Turborel\Statements\Orientation;
 use Turborel\Statements\Outcome;
 use Turborel\Statements\Ran;
 use Turborel\Statements\Sink;
@@ -274,26 +275,25 @@ final class Connection
     }
 
     /**
-     * Opens the cursor `$cursor` of `$statement`, a query, with `$values`, and gives its first `$rows` rows, all if 0.
-     * Under autocommit, granted `fetch-ends`, the transaction ends as the cursor does; a cursor other than 0 needs `cursors`.
-     *
+     * Opens the cursor `$cursor` of `$statement`, a query, with `$values`, and gives its first `$rows` rows, all if 0. Under
+     * autocommit, granted `fetch-ends`, the transaction ends as the cursor does; a cursor other than 0 needs `cursors`, and
+     * `$scroll`, a scrollable one open past its last row until closed, `scroll`.
      * @param list<mixed> $values
-     *
      * @throws TurborelException the server's, as SQLSTATE 24000 if the cursor is open, or SQLSTATE 08006
      */
-    public function openCursor(Statement $statement, array $values = [], int $rows = 0, int $cursor = 0): Batch
+    public function openCursor(Statement $statement, array $values = [], int $rows = 0, int $cursor = 0, bool $scroll = false): Batch
     {
-        return (new Preparing($this->wire, $this->autocommit))->open($statement, $values, $rows, $cursor);
+        return (new Preparing($this->wire, $this->autocommit))->open($statement, $values, $rows, $cursor, $scroll);
     }
 
     /**
-     * The next `$rows` rows of the cursor `$cursor` of `$statement`, all if 0.
-     *
-     * @throws TurborelException the server's, as SQLSTATE 24000 if the cursor is not open, or SQLSTATE 08006
+     * The next `$rows` rows of the cursor `$cursor` of `$statement`, all if 0; of a scrollable one, moved first as `$to` says.
+     * @throws TurborelException the server's, as SQLSTATE 24000 if the cursor is not open, 42000 of `$to` and a cursor not
+     *                           scrollable, or SQLSTATE 08006
      */
-    public function fetch(Statement $statement, int $rows = 0, int $cursor = 0): Batch
+    public function fetch(Statement $statement, int $rows = 0, int $cursor = 0, ?Orientation $to = null): Batch
     {
-        return (new Preparing($this->wire, $this->autocommit))->fetch($statement, $rows, $cursor);
+        return (new Preparing($this->wire, $this->autocommit))->fetch($statement, $rows, $cursor, $to);
     }
 
     /**

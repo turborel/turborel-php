@@ -106,15 +106,16 @@ final class Connection
     }
 
     /**
-     * A statement prepared of `$sql`, its parameters written `?`.
+     * A statement prepared of `$sql`, its parameters written `?`; of the option ATTR_CURSOR CURSOR_SCROLL, a query read by a
+     * scrollable cursor, the server's granted `scroll`, else its rows read whole.
      *
-     * @param array<int, mixed> $options none is taken
+     * @param array<int, mixed> $options ATTR_CURSOR alone is taken
      *
      * @throws TurborelException the server's, as SQLSTATE 42000 of a statement not preparable
      */
     public function prepare(string $sql, array $options = []): Statement
     {
-        return $this->watched(fn(): Statement => Statement::prepared($this, $sql, $this->client->prepare($sql)));
+        return $this->watched(fn(): Statement => Statement::prepared($this, $sql, $this->client->prepare($sql), ($options[Pdo::ATTR_CURSOR] ?? Pdo::CURSOR_FWDONLY) === Pdo::CURSOR_SCROLL));
     }
 
     /**
@@ -247,7 +248,8 @@ final class Connection
     }
 
     /**
-     * What `$run` gives, its failure kept for `errorInfo` and raised; the last identity value it generated kept.
+     * What `$run` gives, its failure kept for `errorInfo` and raised, a transaction begun ended by one of class 40; the last
+     * identity value it generated kept.
      *
      * @template T
      *
@@ -266,6 +268,11 @@ final class Connection
             $this->failure = null;
         } catch (TurborelException $failure) {
             $this->failure = $failure;
+            if ($this->begun && str_starts_with($failure->getSqlState(), '40')) {
+                // The transaction begun was rolled back: it is ended, and autocommit is as it was.
+                $this->begun = false;
+                $this->client->setAutocommit($this->autocommit);
+            }
 
             throw $failure;
         }

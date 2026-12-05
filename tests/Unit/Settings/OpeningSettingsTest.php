@@ -39,7 +39,9 @@ final class OpeningSettingsTest extends CodecTestCase
      * a URI's path names the database, percent-decoded, as the setting
      * `database` and TURBOREL_DATABASE do, the program's over the
      * environment's; a path empty or `/` alone names none. The setting
-     * `role` and TURBOREL_ROLE name the role, the URI's first.
+     * `role` and TURBOREL_ROLE name the role, the URI's first. An
+     * `application_name` past 1024 bytes, the longest attribute's value, is
+     * refused before any host is tried (SQLSTATE 08001).
      *
      * @throws TurborelException never from the URIs read
      */
@@ -58,6 +60,8 @@ final class OpeningSettingsTest extends CodecTestCase
         self::assertSame('auditor', self::resolved('turborel://ann@h', ['TURBOREL_ROLE' => 'auditor'])->role);
         self::assertSame('clerk', self::resolved('turborel://ann@h?role=clerk', ['TURBOREL_ROLE' => 'auditor'])->role, "the URI's first");
         self::assertNull(self::resolved('turborel://ann@h')->role);
+        self::assertSame(1024, \strlen(self::resolved('turborel://ann@h/?application_name=' . str_repeat('a', 1024))->applicationName ?? ''));
+        self::assertFailure('08001', -919, static fn(): Settings => self::resolved('turborel://ann@h/?application_name=' . str_repeat('a', 1025)));
         $shown = self::resolved('turborel://ann@h/sales?role=clerk')->__debugInfo();
         self::assertSame(['sales', 'clerk'], [$shown['database'] ?? null, $shown['role'] ?? null]);
     }

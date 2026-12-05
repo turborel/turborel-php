@@ -33,6 +33,9 @@ class TurborelException extends \RuntimeException
     /** SQLCODE -919, a connection's failure: of credentials refused, as the connection is made. */
     private const int CONNECTING = -919;
 
+    /** A database that serves nothing more: TBS01, its store's directory taken by a newer opener; TBR04, a member removed from its group. */
+    private const array GONE = ['TBS01', 'TBR04'];
+
     /** What the server said of the failure beyond its codes and message, if the server reported it. */
     private ?Failure $failure = null;
 
@@ -137,15 +140,16 @@ class TurborelException extends \RuntimeException
 
     /**
      * Whether the connection it came on is lost: a connection exception,
-     * SQLSTATE class 08 but 08003, which names another connection, or
+     * SQLSTATE class 08 but 08003, which names another connection;
      * credentials refused as the connection is made, class 28 of SQLCODE
-     * -919 [PROTOCOL Error 'E'].
+     * -919; or TBS01, a database fenced, or TBR04, a member removed from its
+     * replica group, which serves nothing more [PROTOCOL Error 'E'] [PROTOCOL Errors and notices].
      */
     public function endsConnection(): bool
     {
         $class = substr($this->sqlState, 0, 2);
         $connection = $class === self::CONNECTION_CLASS && $this->sqlState !== self::NO_CONNECTION;
 
-        return $connection || ($class === self::CREDENTIALS_CLASS && $this->sqlCode === self::CONNECTING);
+        return $connection || \in_array($this->sqlState, self::GONE, true) || ($class === self::CREDENTIALS_CLASS && $this->sqlCode === self::CONNECTING);
     }
 }

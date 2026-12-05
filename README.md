@@ -25,6 +25,7 @@ Its standard interface is an API in PDO's shape, written in PHP; a real PDO driv
 client built to do all that Turborel's own client library,
 turborel-client, does: TCP, Unix sockets and Windows named pipes, TLS
 1.3 by default, SCRAM-SHA-256 and SCRAM-SHA-256-PLUS, prepared statements and cursors,
+scrollable ones too *(extension)*,
 procedures' OUT and INOUT parameters, columns' declared types, large
 objects, bulk copy, by column where the server grants it, import and
 export, settings from a URI, the

@@ -74,6 +74,37 @@ by a number of the program's: the last argument of `openCursor`, and of
 Granted `describe`, `describe` describes a statement again, as it is
 now, and `describeCursor` gives an open cursor's columns.
 
+## Scrollable cursors
+
+Granted `scroll` *(extension)*, a query's cursor opened with
+`openCursor`'s fifth argument true is scrollable: `fetch` given an
+`Orientation` moves it first, to the row before, the first, the last, a
+row by number from 1, or from the last if negative, or some rows on or
+back, and gives that row first. A move off either end gives no row, and
+the cursor stays open until `close`.
+
+```php
+use Turborel\Statements\Orientation;
+
+$scrolled = $connection->prepare('SELECT NAME FROM STAFF ORDER BY ID');
+$connection->openCursor($scrolled, [], 1, 0, true);
+foreach ([Orientation::last(), Orientation::prior(), Orientation::absolute(1), Orientation::relative(5)] as $to) {
+    echo $connection->fetch($scrolled, 1, 0, $to)->rows[0][0] ?? '(none)', PHP_EOL;
+}
+$connection->close($scrolled);
+```
+
+```text
+Barbara
+Grace
+Ada
+(none)
+```
+
+The standard API's statement is scrolled by its fetch's orientation, of
+a statement prepared with ATTR_CURSOR CURSOR_SCROLL
+([Statements](../client/02-api-statement.md)).
+
 ## Deallocating
 
 `deallocate` destroys a statement, of no use after: one whose cursor is

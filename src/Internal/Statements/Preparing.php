@@ -18,6 +18,7 @@ use Turborel\Internal\Session\Wire;
 use Turborel\Session\Capability;
 use Turborel\Statements\Batch;
 use Turborel\Statements\Completed;
+use Turborel\Statements\Orientation;
 use Turborel\Statements\Outcome;
 use Turborel\Statements\Statement;
 use Turborel\TurborelException;
@@ -92,30 +93,38 @@ final readonly class Preparing
 
     /**
      * Opens the cursor `$cursor` of `$statement`, a query, with `$values`: at most `$rows` rows, all if 0. Under
-     * autocommit, granted `fetch-ends`, the transaction ends as the cursor does [CLIENT What the server tells].
+     * autocommit, granted `fetch-ends`, the transaction ends as the cursor does [CLIENT What the server tells]. If `$scroll`,
+     * with `scroll`, the cursor is scrollable [PROTOCOL Execute 'E'].
      *
      * @param list<mixed> $values
      *
      * @throws TurborelException the server's, as SQLSTATE 24000 if the cursor is open, or SQLSTATE 08006
      */
-    public function open(Statement $statement, array $values, int $rows, int $cursor): Batch
+    public function open(Statement $statement, array $values, int $rows, int $cursor, bool $scroll = false): Batch
     {
         $this->numbered($cursor);
+        if ($scroll) {
+            $this->control->needs(Capability::SCROLL);
+        }
         $ends = $this->autocommit && $this->wire->told->has(Capability::FETCH_ENDS);
-        $this->wire->send(new Execute($statement->number, $values, $rows, $ends, new Extras($this->wire->told->attributes(), $cursor)));
+        $this->wire->send(new Execute($statement->number, $values, $rows, $ends, new Extras($this->wire->told->attributes(), $cursor, $scroll)));
 
         return $this->batch();
     }
 
     /**
-     * At most `$rows` more rows of the cursor `$cursor` of `$statement`, all if 0 [PROTOCOL Fetch 'F'].
+     * At most `$rows` more rows of the cursor `$cursor` of `$statement`, all if 0, a scrollable one moved first as
+     * `$orientation` says, with `scroll` [PROTOCOL Fetch 'F'].
      *
      * @throws TurborelException the server's, as SQLSTATE 24000 if the cursor is not open, or SQLSTATE 08006
      */
-    public function fetch(Statement $statement, int $rows, int $cursor): Batch
+    public function fetch(Statement $statement, int $rows, int $cursor, ?Orientation $orientation = null): Batch
     {
         $this->numbered($cursor);
-        $this->wire->send(new Fetch($statement->number, $rows, $cursor));
+        if ($orientation !== null) {
+            $this->control->needs(Capability::SCROLL);
+        }
+        $this->wire->send(new Fetch($statement->number, $rows, $cursor, $orientation));
 
         return $this->batch();
     }

@@ -8,6 +8,7 @@ use Turborel\Internal\Misuse;
 use Turborel\Internal\Pdo\Binding;
 use Turborel\Internal\Pdo\ColumnMeta;
 use Turborel\Internal\Pdo\Fetching;
+use Turborel\Internal\Pdo\Scrolling;
 use Turborel\Statements\Outcome;
 use Turborel\Statements\Statement as Prepared;
 use Turborel\TurborelException;
@@ -43,12 +44,17 @@ final class Statement implements \IteratorAggregate
     /** @var list<mixed> the arguments of FETCH_CLASS's constructor */
     private array $arguments = [];
 
+    /** Its scrollable cursor, once executed, if it is read by one. */
+    private ?Scrolling $scrolling = null;
+
     /** The statement of `$connection`, its text `$queryString`, prepared as `$prepared`, or run as written if none. */
     private function __construct(
         private readonly Connection $connection,
         /** Its text, as PDO's `queryString`. */
         public readonly string $queryString,
         private readonly ?Prepared $prepared,
+        /** Whether it is read by a scrollable cursor. */
+        private readonly bool $scrollable = false,
     ) {
         $this->mode = $connection->fetchMode();
     }
@@ -58,9 +64,9 @@ final class Statement implements \IteratorAggregate
      *
      * @internal
      */
-    public static function prepared(Connection $connection, string $sql, Prepared $prepared): self
+    public static function prepared(Connection $connection, string $sql, Prepared $prepared, bool $scrollable = false): self
     {
-        return new self($connection, $sql, $prepared);
+        return new self($connection, $sql, $prepared, $scrollable);
     }
 
     /**
@@ -116,6 +122,12 @@ final class Statement implements \IteratorAggregate
             if ($this->prepared === null) {
                 return $values === [] ? $client->query($this->queryString) : throw Misuse::of('a statement run as written takes no parameters');
             }
+            if ($this->scrollable) {
+                $this->scrolling?->close();
+                $this->scrolling = Scrolling::open($client, $this->prepared, $values);
+
+                return new Outcome($this->prepared->columns, [], null);
+            }
 
             return $client->execute($this->prepared, $values);
         });
@@ -128,20 +140,25 @@ final class Statement implements \IteratorAggregate
     }
 
     /**
-     * The next row, in `$mode` or its own, false past the last.
+     * The next row, in `$mode` or its own, false past the last; of a scrollable cursor, the row `$cursorOrientation` and
+     * `$cursorOffset` move it to, false off either end.
      *
-     * @throws TurborelException SQLSTATE TB910 of a mode not taken, or another orientation than the next row
+     * @throws TurborelException SQLSTATE TB910 of a mode not taken, or another orientation than the next row of a cursor not
+     *                           scrollable; the Fetch's failure
      */
     public function fetch(?int $mode = null, int $cursorOrientation = Pdo::FETCH_ORI_NEXT, int $cursorOffset = 0): mixed
     {
-        if ($cursorOrientation !== Pdo::FETCH_ORI_NEXT) {
-            throw Misuse::of('a statement is read from its next row alone');
+        $scrolling = $this->scrolling;
+        if ($scrolling !== null) {
+            $row = $this->connection->watched(static fn(): ?array => $scrolling->move($cursorOrientation, $cursorOffset));
+        } elseif ($cursorOrientation !== Pdo::FETCH_ORI_NEXT) {
+            throw Misuse::of('a cursor not scrollable is read from its next row alone: prepare it with ATTR_CURSOR CURSOR_SCROLL');
+        } else {
+            $row = $this->outcome->rows[$this->next++] ?? null;
         }
-        $row = $this->outcome->rows[$this->next] ?? null;
         if ($row === null) {
             return false;
         }
-        ++$this->next;
 
         return Fetching::row($row, $this->outcome->columns ?? [], Fetching::mode($mode ?? $this->mode), $this->argument, $this->arguments);
     }
@@ -226,10 +243,16 @@ final class Statement implements \IteratorAggregate
         return isset($columns[$column]) ? ColumnMeta::of($columns[$column]) : false;
     }
 
-    /** Lets its rows go, so it may be executed again. */
+    /**
+     * Lets its rows go, so it may be executed again, its scrollable cursor closed.
+     *
+     * @throws TurborelException the Close's failure
+     */
     public function closeCursor(): bool
     {
-        [$this->outcome, $this->next] = [null, 0];
+        $scrolling = $this->scrolling;
+        [$this->outcome, $this->next, $this->scrolling] = [null, 0, null];
+        $scrolling?->close();
 
         return true;
     }

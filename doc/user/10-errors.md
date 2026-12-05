@@ -63,7 +63,20 @@ a reply's frame is malformed, or a reply comes out of turn. A reply
 whose frame is whole but holds a value the driver cannot take, as a
 damaged JSON value, fails its statement alone with that value's error,
 as SQLCODE -916, the rest of the statement's replies read past first,
-and the connection goes on.
+and the connection goes on. SQLSTATE TBS01, a database fenced, and
+TBR04, a member removed from its replica group, both SQLCODE -917, end
+the connection too: the database serves nothing more, not even a read,
+until it is stopped, so nothing is sent to it again, and settings pass
+that server for the next host.
+
+The driver runs nothing again on its own. A failure of class 40 rolled
+the transaction back, so none is active after it, and the standard
+API's transaction begun is ended too, PDO having no class of its own
+for it. TB911, a conflict with another transaction, undid the statement
+alone, the transaction going on. TB918, a limit spent, and TB910, TB912,
+TB914, TB915 and TB916, as the server sends them, fail the statement
+and keep the connection; a failure of class 25 leaves the transaction
+as the server says.
 
 A COMMIT in doubt, SQLSTATE 08007 and SQLCODE -922, has an outcome no
 one knows yet: its commit record was written but not synced, or a

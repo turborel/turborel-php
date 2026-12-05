@@ -62,6 +62,12 @@ final class Tail
     /** Tag 22, of Hello and ChangeUser: the role to take. */
     public const int ROLE = 22;
 
+    /** Tag 23, of Execute, with `scroll`: the query's cursor opened scrollable. */
+    public const int SCROLL = 23;
+
+    /** Tag 24, of Fetch, with `scroll`: where the cursor moves before it sends rows. */
+    public const int ORIENTATION = 24;
+
     /**
      * Writes tag `$tag` and `$value`, a string, unless it is none.
      *
@@ -129,6 +135,23 @@ final class Tail
             }
             $writer->string($name)->string($value);
         }
+    }
+
+    /**
+     * Whether `$attributes` are within the protocol's bounds: at most 32, each name of 1 to 64 bytes, each value of at most
+     * 1024 [PROTOCOL The tail].
+     *
+     * @param list<array{string, string}> $attributes
+     */
+    public static function bounded(array $attributes): bool
+    {
+        foreach ($attributes as [$name, $value]) {
+            if (!self::fits($name, $value)) {
+                return false;
+            }
+        }
+
+        return \count($attributes) <= self::MAX_ATTRIBUTES;
     }
 
     /** Whether an attribute's `$name` and `$value` are within their bounds. */

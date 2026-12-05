@@ -33,21 +33,15 @@ use Turborel\Value\Xml;
  *
  * A value's tag says how it is written, not its column's type, so a
  * CHARACTER VARYING value comes with tag 1; turborel's reader takes tags 5,
- * 7, 10 and 12 as their types' values too, and so does this one. It takes
- * tags 18 and 19 too, as large objects in their stored layout, which no
- * server sends; this one refuses them as values it cannot take (TB916,
- * RULES.md D8).
+ * 7, 10 and 12 as their types' values too, and so does this one. Tags 18
+ * and 19, the large object types', are no value's, so a value of either
+ * fails the connection as any tag of no value does, and no value is ever
+ * written with either.
  *
  * @internal
  */
 final class ValueCodec
 {
-    /** The tag of a large object's stored form, which turborel's reader takes and no server sends. */
-    private const int STORED_LOB = 18;
-
-    /** The tag of a large object locator's stored form, which turborel's reader takes and no server sends. */
-    private const int STORED_LOB_LOCATOR = 19;
-
     /** The datetime values by their tags: each its moment. */
     private const array MOMENTS = [
         Tag::DATE => Moment::Date,
@@ -107,7 +101,6 @@ final class ValueCodec
             Tag::JSON => self::json($reader),
             Tag::XML => new Xml($reader->string()),
             Tag::UUID => self::uuid($reader),
-            self::STORED_LOB, self::STORED_LOB_LOCATOR => throw ValueFailure::corrupt("value tag {$tag} is a large object's stored form, never sent"),
             default => throw $reader->malformed("no value has the tag {$tag}"),
         };
     }

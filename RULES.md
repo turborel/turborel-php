@@ -485,18 +485,11 @@ what PHP can:
   files alone, and the driver writes no secret to a file. So it takes
   none held in memory; `tls_certificate` and `tls_key` name the files.
 
-Where turborel-client is inconsistent, every Turborel driver does
-alike, so a program sees the same behaviour from each:
-
-- Value tags 18 and 19 are refused as values the driver cannot take,
-  SQLCODE -916 and SQLSTATE TB916: the request fails, its other replies
-  read past, and the connection goes on. They are the server's stored
-  form, never sent on the wire, though turborel-protocol's reader takes
-  them.
-- Attributes past their bounds, more than 32, a name empty or past 64
-  bytes or a value past 1024, are refused before they are sent, -919 and
-  08006, the connection kept. turborel-client sends them, and the server
-  then fails the connection.
+Attributes past their bounds, more than 32, a name empty or past 64
+bytes or a value past 1024, are refused before they are sent, as
+turborel-client refuses them: a connection's, and an `application_name`
+past 1024 bytes, with 08001 before Hello is sent; query attributes with
+-919 and 08006, the connection kept.
 
 ### This driver's own
 
