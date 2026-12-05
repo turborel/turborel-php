@@ -47,7 +47,7 @@ program meets most:
 | 24 | An invalid cursor state | no |
 | 25 | An invalid transaction state, as 25006 of a change while DATABASE.READ_ONLY is ON; the transaction as the server says | no |
 | 26 | An invalid SQL statement name: a prepared statement that is no more | no |
-| 28 | Credentials refused: SQLCODE -919 as a connection is made, as a change of user is refused, or as the user is dropped while its session is open (28000, turborel#121); 28T02, a statement on a compute node whose certificate binds it to other ranges, decided by its SQLSTATE, the session kept as the server keeps it (turborel-client drops it, turborel#120) | yes, of SQLCODE -919, but 28T02 |
+| 28 | Credentials refused: SQLCODE -919 as a connection is made, as a change of user is refused, or as the user is dropped while its session is open (28000), which ends the connection; a statement's class 28 has another SQLCODE and leaves it, as 28T02, SQLCODE -104, a statement on a compute node whose certificate binds it to other ranges, and the 28000 of SET SESSION AUTHORIZATION (Turborel's RULES.md D3720) | yes, of SQLCODE -919 |
 | 53 | Insufficient resources: 53100, a login refused as the database waits for room under its STORAGE.MAX_BYTES, the next host tried and no round made again for it; of a statement, its failure alone | no |
 | 40 | A transaction rollback, as 40001 of a serialization failure or 40002 of a commit that fails; the transaction ended, never run again | no |
 | 42 | A syntax error or access rule violation, run or prepared, as 42000 of a table not defined; its SQLCODE tells which rule | no |

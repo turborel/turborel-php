@@ -94,7 +94,7 @@ their slow derivation; `lookups()` counts its hits and misses.
 | TBS01 | -917 | The database fenced, its store's directory taken by a newer opener: it serves nothing more, so the connection is lost, and settings pass that server from then on |
 | TBR04 | -917 | A member removed from its replica group: as TBS01 |
 | 53100 | -918 | A login refused as the database waits for room under its STORAGE.MAX_BYTES: settings try the next host, and make no round again for it |
-| 28T02 | -919 | A statement on a compute node whose certificate binds it to other ranges: of class 28, but the connection kept, as the server keeps the session, where turborel-client drops it (turborel#120) |
+| 28T02 | -104 | A statement on a compute node whose certificate binds it to other ranges: of class 28 with another SQLCODE than -919, so the connection is kept (Turborel's RULES.md D3720) |
 | 08T02 | -919 | A login refused while the database is opened again in place, as a replica's node starts, is deposed or takes over; settings make their round of the hosts again within the connect timeout |
 | 0P000 | -104 | A role named at login or by `changeUser` not granted to the user or to PUBLIC; the connection closed |
 | 08006 | -919 | The server not reached, TLS failing, a wait run out, a reply that cannot be read, a capability not granted, or the connection lost |

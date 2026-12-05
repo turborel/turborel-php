@@ -33,8 +33,6 @@ class TurborelException extends \RuntimeException
     /** SQLCODE -919, a connection's failure: of credentials refused, as the connection is made. */
     private const int CONNECTING = -919;
 
-    /** SQLSTATE 28T02, a cluster node's certificate bound to other ranges: a statement's failure, the session kept as the server keeps it (turborel#120). */
-    private const string OTHER_RANGES = '28T02';
 
     /** A database that serves nothing more: TBS01, its store's directory taken by a newer opener; TBR04, a member removed from its group. */
     private const array GONE = ['TBS01', 'TBR04'];
@@ -144,9 +142,10 @@ class TurborelException extends \RuntimeException
     /**
      * Whether the connection it came on is lost: a connection exception,
      * SQLSTATE class 08 but 08003, which names another connection;
-     * credentials refused as the connection is made, class 28 of SQLCODE
-     * -919, but 28T02, a statement's on a compute node, decided by its
-     * SQLSTATE; or TBS01, a database fenced, or TBR04, a member removed from its
+     * class 28 of SQLCODE -919, credentials refused as the connection is
+     * made or the session's user dropped, while a statement's class 28, of
+     * another SQLCODE, as 28T02 of -104, leaves it (Turborel's RULES.md
+     * D3720); or TBS01, a database fenced, or TBR04, a member removed from its
      * replica group, which serves nothing more [PROTOCOL Error 'E'] [PROTOCOL Errors and notices].
      */
     public function endsConnection(): bool
@@ -154,7 +153,7 @@ class TurborelException extends \RuntimeException
         $class = substr($this->sqlState, 0, 2);
         $connection = $class === self::CONNECTION_CLASS && $this->sqlState !== self::NO_CONNECTION;
 
-        $refused = $class === self::CREDENTIALS_CLASS && $this->sqlCode === self::CONNECTING && $this->sqlState !== self::OTHER_RANGES;
+        $refused = $class === self::CREDENTIALS_CLASS && $this->sqlCode === self::CONNECTING;
 
         return $connection || \in_array($this->sqlState, self::GONE, true) || $refused;
     }

@@ -32,8 +32,9 @@ final class ServerFailuresTest extends CodecTestCase
      * Error's flag says; TB911 keeps it active; TB918, TB910, TB912, TB914,
      * TB915 and TB916 are given whole, never of class 08; class 25 (25000,
      * 25001, 25006) leaves the transaction as the Error's active flag says;
-     * 28T02, of class 28 and SQLCODE -919, is decided by its SQLSTATE, the
-     * connection kept, and so is 53100 of a statement.
+     * a statement's class 28 of another SQLCODE than -919, 28T02 of -104 and
+     * the 28000 of SET SESSION AUTHORIZATION, keeps the connection
+     * (Turborel's RULES.md D3720), and so does 53100 of a statement.
      * Each keeps the connection, and the statement is sent once alone.
      *
      * @throws TurborelException never from writing the server's end
@@ -43,7 +44,7 @@ final class ServerFailuresTest extends CodecTestCase
     {
         $cases = [['40000', -913, true, false], ['40001', -913, true, false], ['40002', -913, false, false], ['TB911', -911, true, true],
             ['TB918', -918, true, true], ['TB910', -910, false, false], ['TB912', -912, true, true], ['TB914', -914, false, false],
-            ['TB915', -915, true, true], ['TB916', -916, false, false], ['25000', -918, true, true], ['25001', -918, true, true], ['25006', -917, false, false], ['28T02', -919, true, true], ['53100', -918, true, true]];
+            ['TB915', -915, true, true], ['TB916', -916, false, false], ['25000', -918, true, true], ['25001', -918, true, true], ['25006', -917, false, false], ['28T02', -104, true, true], ['28000', -104, true, true], ['53100', -918, true, true]];
         foreach ($cases as [$sqlstate, $sqlcode, $flag, $active]) {
             [$client, $server] = self::sockets();
             $ready = Frames::frame(Kind::READY, self::writer()->string('ANN')->raw(str_repeat('k', 16))->strings([])->string('turborel 0.1.0')->bytesWritten());
@@ -66,9 +67,9 @@ final class ServerFailuresTest extends CodecTestCase
     /**
      * Verifies: [PROTOCOL Errors and notices] [PROTOCOL Error 'E']: a user
      * dropped while its session is open, answered 28000 of SQLCODE -919,
-     * loses the connection, every later request failing with that failure,
-     * though the protocol page says nothing of it (turborel#121); of class
-     * 28, only 28T02 keeps it.
+     * loses the connection, every later request failing with that failure:
+     * class 28 ends it exactly when its SQLCODE is -919 (Turborel's RULES.md
+     * D3720).
      *
      * @throws TurborelException never from writing the server's end
      */
