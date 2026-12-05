@@ -125,7 +125,10 @@ deposed or takes over, passes once it is open: a round of the hosts
 that kept none, one refusing so, is made again after a wait, each twice
 the one before and at least as long as the round took, all within
 `connect_timeout` from the first round. With `connect_timeout=0` no
-round is made again. A server that answers SQLSTATE TBS01, its database
+round is made again. A login refused with 53100, as the database waits
+for room under its STORAGE.MAX_BYTES, is no such moment's wait, as it
+lasts until an operator raises the limit or frees files: the next host
+is tried, and no round is made again for it. A server that answers SQLSTATE TBS01, its database
 fenced as a newer opener took its store's directory, or TBR04, a member
 removed from its replica group, serves nothing
 until it is stopped: the settings take it for gone, pass it for the next

@@ -88,6 +88,46 @@ final class AgainTest extends CodecTestCase
     }
 
     /**
+     * Verifies: [CLIENT Several servers] [PROTOCOL Errors and notices]: a
+     * login refused with 53100, as the database waits for room under its
+     * STORAGE.MAX_BYTES, is no moment's wait: the next host is tried, and
+     * no round is made again for it, a refusal for room keeping its host
+     * no different from one past a limit.
+     * Skipped where PHP has no pcntl.
+     *
+     * @throws TurborelException never from the connection kept
+     */
+    #[Test]
+    public function aLoginRefusedForRoomPassesToTheNextHostAndIsNotTriedAgain(): void
+    {
+        if (!PlayedServer::possible()) {
+            self::markTestSkipped('PHP has no pcntl here');
+        }
+        $full = PlayedServer::error('53100', -918, 'the database waits for room under its STORAGE.MAX_BYTES');
+        $first = self::serving([$full]);
+        $connection = self::twoHosts($first, self::serving([PlayedServer::ready()]))->connect();
+        self::assertSame('ANN', $connection->authorization(), 'the next host');
+        $connection->wire()->stream->close();
+        $began = hrtime(true);
+        self::assertFailure('53100', -918, static fn() => self::settings(self::serving([$full, $full]), '5')->connect());
+        self::assertLessThan(0.5, (hrtime(true) - $began) / 1e9, 'no round made again for it');
+        PlayedServer::reap();
+    }
+
+    /**
+     * The settings of ANN at 127.0.0.1:`$first` then :`$second`, in the clear, of the connect timeout `$timeout`.
+     *
+     * @throws TurborelException never, the settings being read
+     */
+    private static function twoHosts(int $first, int $second, string $timeout = '5'): Settings
+    {
+        $options = (new Options())->set(Options::HOST, "127.0.0.1:{$first},127.0.0.1:{$second}")->set(Options::USER, 'ann')->set(Options::TLS_MODE, 'disable')
+            ->set(Options::PASSFILE, '/no/such/passfile')->set(Options::CONNECT_TIMEOUT, $timeout);
+
+        return Settings::resolveIn($options, static fn(string $name): ?string => null);
+    }
+
+    /**
      * The port of a server a child process plays, answering each login in turn with its frames of `$answers`.
      *
      * @param list<string> $answers
