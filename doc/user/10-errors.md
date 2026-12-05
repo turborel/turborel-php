@@ -65,6 +65,14 @@ damaged JSON value, fails its statement alone with that value's error,
 as SQLCODE -916, the rest of the statement's replies read past first,
 and the connection goes on.
 
+A COMMIT in doubt, SQLSTATE 08007 and SQLCODE -922, has an outcome no
+one knows yet: its commit record was written but not synced, or a
+replica's write of it failed after it may have reached the disk. The
+database decides it when it is opened again from its log. The driver
+never sends the COMMIT again, nor the transaction, and never takes it
+for a failure that passes; it is given to the program whole, which reads
+afterwards whether the changes were made.
+
 ## Warnings
 
 A statement that completes with a warning, of SQLSTATE class 01, is not
