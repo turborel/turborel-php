@@ -69,8 +69,11 @@ FETCH_ORI_ABS of the row `$cursorOffset`, from 1, or from the last if
 negative, or FETCH_ORI_REL `$cursorOffset` rows on or back, and gives the
 row it moves to, false off either end. Granted `scroll`, the cursor is
 the server's, a row a fetch; else the rows are read whole as it
-executes, and moved through alike. CURSOR_FWDONLY, the default, reads
-forward alone. A statement `query` runs as written has no cursor of
+executes, and moved through alike. Each scrollable cursor open is
+closed as its transaction ends, by `commit`, `rollBack` or a failure of
+class 40, as a server of turborel#119 would keep it open and refuse the
+statement's next execution with SQLSTATE 24000. CURSOR_FWDONLY, the
+default, reads forward alone. A statement `query` runs as written has no cursor of
 its own, its rows read whole, so it is read forward alone; a query to
 scroll is prepared.
 

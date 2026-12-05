@@ -127,6 +127,40 @@ final class ScrollingTest extends LiveTestCase
     }
 
     /**
+     * Verifies: [CLIENT Prepared statements] [DESIGN] D2: the standard API
+     * closes its statements' scrollable cursors as their transaction ends,
+     * by commit, as turborel#119 keeps a cursor open past it, so a statement
+     * executed again after a COMMIT runs, read from its first row; a cursor
+     * the server ended itself is passed over.
+     *
+     * @throws TurborelException never from the statements
+     */
+    #[Test]
+    public function aScrollableStatementRunsAgainAfterItsTransactionEnds(): void
+    {
+        self::staff()->terminate();
+        $db = new PdoConnection('turborel://ann@127.0.0.1:' . LiveServer::PORT . '/?tls_mode=disable');
+        $scrolled = $db->prepare('SELECT N FROM SC_STAFF ORDER BY N', [Pdo::ATTR_CURSOR => Pdo::CURSOR_SCROLL]);
+        $first = static function (int $orientation, int $offset = 0) use ($scrolled): int {
+            $row = $scrolled->fetch(Pdo::FETCH_NUM, $orientation, $offset);
+
+            return \is_array($row) ? self::number($row[0] ?? null) : -1;
+        };
+        $db->beginTransaction();
+        $scrolled->execute();
+        self::assertSame(5, $first(Pdo::FETCH_ORI_LAST));
+        $db->commit();
+        $scrolled->execute();
+        self::assertSame(1, $first(Pdo::FETCH_ORI_NEXT), 'executed again after COMMIT');
+        $db->beginTransaction();
+        $db->rollBack();
+        $scrolled->execute();
+        self::assertSame(3, $first(Pdo::FETCH_ORI_ABS, 3), 'and after ROLLBACK');
+        $scrolled->closeCursor();
+        $db->close();
+    }
+
+    /**
      * A connection as ANN whose table SC_STAFF holds N 1 to 5, made once a run.
      *
      * @throws TurborelException never from the statements

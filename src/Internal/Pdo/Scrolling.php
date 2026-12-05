@@ -24,11 +24,17 @@ use Turborel\TurborelException;
  */
 final class Scrolling
 {
+    /** The SQLSTATE of a cursor not open. */
+    private const string NOT_OPEN = '24000';
+
     /** @var list<mixed>|null the server's first row, sent as the cursor opened and not yet fetched: the cursor stands on it, the program before it */
     private ?array $pending = null;
 
     /** Of rows read whole, the row the cursor stands on, from 1; 0 before the first, past the last after it. */
     private int $at = 0;
+
+    /** Whether the server's cursor may still be open: not closed, nor ended with its transaction. */
+    private bool $open = true;
 
     /**
      * The cursor of `$statement` on `$client`; of the server's if `$rows` is none.
@@ -93,14 +99,24 @@ final class Scrolling
     }
 
     /**
-     * Closes the server's cursor, if it is one.
+     * Closes the server's cursor, if it is one and may still be open. One its transaction ended may be closed already, as
+     * it should be, or open still, as turborel#119 leaves it, which would refuse the statement's next Execute with
+     * SQLSTATE 24000; so it is closed either way, a Close of one not open (24000) passed over.
      *
-     * @throws TurborelException the Close's failure
+     * @throws TurborelException the Close's failure but 24000
      */
     public function close(): void
     {
-        if ($this->rows === null) {
+        if ($this->rows !== null || !$this->open) {
+            return;
+        }
+        $this->open = false;
+        try {
             $this->client->close($this->statement);
+        } catch (TurborelException $failure) {
+            if ($failure->getSqlState() !== self::NOT_OPEN) {
+                throw $failure;
+            }
         }
     }
 

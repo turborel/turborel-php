@@ -125,6 +125,7 @@ final class Statement implements \IteratorAggregate
             if ($this->scrollable) {
                 $this->scrolling?->close();
                 $this->scrolling = Scrolling::open($client, $this->prepared, $values);
+                $this->connection->holding($this->scrolling);
 
                 return new Outcome($this->prepared->columns, [], null);
             }
