@@ -99,11 +99,10 @@ final class Scrolling
     }
 
     /**
-     * Closes the server's cursor, if it is one and may still be open. One its transaction ended may be closed already, as
-     * it should be, or open still, as turborel#119 leaves it, which would refuse the statement's next Execute with
-     * SQLSTATE 24000; so it is closed either way, a Close of one not open (24000) passed over.
+     * Closes the server's cursor, if it is one, once: a cursor its transaction's end closed fails the Close with SQLSTATE
+     * 24000 [PROTOCOL Execute 'E'], given as the server sends it.
      *
-     * @throws TurborelException the Close's failure but 24000
+     * @throws TurborelException the Close's failure
      */
     public function close(): void
     {
@@ -111,8 +110,19 @@ final class Scrolling
             return;
         }
         $this->open = false;
+        $this->client->close($this->statement);
+    }
+
+    /**
+     * Lets the cursor go as its statement is executed again: closed, if it is still open, as under autocommit it is until
+     * closed; one its transaction's end closed already (24000) passed over, as an Execute opens it anew.
+     *
+     * @throws TurborelException the Close's failure but 24000
+     */
+    public function replaced(): void
+    {
         try {
-            $this->client->close($this->statement);
+            $this->close();
         } catch (TurborelException $failure) {
             if ($failure->getSqlState() !== self::NOT_OPEN) {
                 throw $failure;

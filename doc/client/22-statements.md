@@ -82,11 +82,10 @@ from the last if negative, and `relative` on, or back if negative. A
 move off either end gives no row and leaves the cursor there, open, and
 `more` false. A `fetch` without `$to` moves on to the next row. A cursor
 not scrollable refuses `$to` (SQLSTATE 42000); not granted `scroll`,
-either fails before anything is sent (SQLSTATE 08006). A cursor left
-open as its transaction ends stays open on a server of turborel#119,
-and the statement's next `openCursor` is refused with SQLSTATE 24000
-until it is closed, so a program closes each cursor it opened before it
-commits or rolls back. `deallocate` destroys a statement.
+either fails before anything is sent (SQLSTATE 08006). A transaction's
+end, whatever ends it, closes every cursor opened in it, scrollable or
+not: a `fetch` or `close` of it after fails with SQLSTATE 24000, and
+`openCursor` of its statement opens it anew, with no `close` before. `deallocate` destroys a statement.
 
 `completed` gives the last statement's completion as a `Completed`:
 `sqlcode()`, `sqlstate()`, `active()`, `isWarning()`, and as granted

@@ -123,9 +123,10 @@ final class Statement implements \IteratorAggregate
                 return $values === [] ? $client->query($this->queryString) : throw Misuse::of('a statement run as written takes no parameters');
             }
             if ($this->scrollable) {
-                $this->scrolling?->close();
+                // PDO executes a statement again at will, and a scrollable cursor under autocommit stays open until closed, so
+                // it is closed first; one its transaction's end closed already, as the protocol does, is passed over.
+                $this->scrolling?->replaced();
                 $this->scrolling = Scrolling::open($client, $this->prepared, $values);
-                $this->connection->holding($this->scrolling);
 
                 return new Outcome($this->prepared->columns, [], null);
             }

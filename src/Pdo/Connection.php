@@ -7,7 +7,6 @@ namespace Turborel\Pdo;
 use Turborel\Debug\Debugger;
 use Turborel\Internal\Misuse;
 use Turborel\Internal\Pdo\Fetching;
-use Turborel\Internal\Pdo\Scrolling;
 use Turborel\Session\Connection as Client;
 use Turborel\Settings\Options;
 use Turborel\Settings\Settings;
@@ -46,8 +45,6 @@ final class Connection
     /** The low-level client this connection runs on. */
     private Client $client;
 
-    /** @var \WeakMap<Scrolling, true> the scrollable cursors of its statements, closed as each transaction ends */
-    private \WeakMap $cursors;
 
     /**
      * The connection the connection URI `$dsn` says, or the driver's settings, as `$username` proved by `$password` if given,
@@ -276,7 +273,6 @@ final class Connection
                 // The transaction begun was rolled back: it is ended, and autocommit is as it was.
                 $this->begun = false;
                 $this->client->setAutocommit($this->autocommit);
-                $this->closeCursors();
             }
 
             throw $failure;
@@ -304,7 +300,6 @@ final class Connection
      */
     private function opened(array $attributes): void
     {
-        $this->cursors = new \WeakMap();
         $this->begun = false;
         $this->fetchMode = Pdo::FETCH_BOTH;
         $this->autocommit(true);
@@ -338,32 +333,8 @@ final class Connection
             $this->begun = false;
             $this->client->setAutocommit($this->autocommit);
         }
-        $this->closeCursors();
 
         return true;
     }
 
-    /**
-     * Notes `$cursor`, a statement's scrollable cursor just opened, to close as its transaction ends.
-     *
-     * @internal
-     */
-    public function holding(Scrolling $cursor): void
-    {
-        $this->cursors[$cursor] = true;
-    }
-
-    /**
-     * Closes each scrollable cursor its statements opened, their transaction ended: turborel#119 keeps a cursor open past
-     * its transaction, which would refuse its statement's next execution with SQLSTATE 24000.
-     *
-     * @throws TurborelException a Close's failure but 24000
-     */
-    private function closeCursors(): void
-    {
-        foreach ($this->cursors as $cursor => $open) {
-            $cursor->close();
-        }
-        $this->cursors = new \WeakMap();
-    }
 }

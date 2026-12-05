@@ -127,13 +127,37 @@ final class ScrollingTest extends LiveTestCase
     }
 
     /**
-     * Verifies: [CLIENT Prepared statements] [DESIGN] D2: the standard API
-     * closes its statements' scrollable cursors as their transaction ends,
-     * by commit, as turborel#119 keeps a cursor open past it, so a statement
-     * executed again after a COMMIT runs, read from its first row; a cursor
-     * the server ended itself is passed over.
+     * Verifies: [PROTOCOL Execute 'E'] [PROTOCOL Fetch 'F'] [PROTOCOL Close 'C']:
+     * a transaction's end, COMMIT or ROLLBACK, closes every cursor opened in
+     * it, forward or scrollable: a Fetch of it after fails with 24000, and so
+     * does its Close; an Execute of its statement opens it anew, with no
+     * Close before it.
      *
-     * @throws TurborelException never from the statements
+     * @throws TurborelException never from the statements that succeed
+     */
+    #[Test]
+    public function aTransactionsEndClosesItsCursors(): void
+    {
+        $connection = self::staff();
+        $all = $connection->prepare('SELECT N FROM SC_STAFF ORDER BY N');
+        foreach ([[false, 'COMMIT'], [true, 'COMMIT'], [false, 'ROLLBACK'], [true, 'ROLLBACK']] as [$scroll, $end]) {
+            self::assertSame([[1]], self::numbers($connection->openCursor($all, [], 1, 0, $scroll)->rows));
+            $connection->query($end);
+            self::assertFailure('24000', -501, static fn() => $connection->fetch($all, 1));
+            self::assertFailure('24000', -501, static fn() => $connection->close($all));
+            self::assertSame([[1]], self::numbers($connection->openCursor($all, [], 1, 0, $scroll)->rows), "opened anew after {$end}");
+            $connection->close($all);
+        }
+        $connection->terminate();
+    }
+
+    /**
+     * Verifies: [CLIENT Prepared statements] [PROTOCOL Execute 'E'] [DESIGN] D2:
+     * the standard API's scrollable statement executed again after its
+     * transaction's end, by commit or rollBack, runs from its first row; a
+     * fetch of the cursor the end closed fails with 24000.
+     *
+     * @throws TurborelException never from the statements that succeed
      */
     #[Test]
     public function aScrollableStatementRunsAgainAfterItsTransactionEnds(): void
@@ -150,13 +174,13 @@ final class ScrollingTest extends LiveTestCase
         $scrolled->execute();
         self::assertSame(5, $first(Pdo::FETCH_ORI_LAST));
         $db->commit();
+        self::assertFailure('24000', -501, static fn(): int => $first(Pdo::FETCH_ORI_FIRST));
         $scrolled->execute();
         self::assertSame(1, $first(Pdo::FETCH_ORI_NEXT), 'executed again after COMMIT');
         $db->beginTransaction();
         $db->rollBack();
         $scrolled->execute();
         self::assertSame(3, $first(Pdo::FETCH_ORI_ABS, 3), 'and after ROLLBACK');
-        $scrolled->closeCursor();
         $db->close();
     }
 
