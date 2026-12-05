@@ -67,4 +67,34 @@ final class FencedTest extends CodecTestCase
         fclose($next);
         PlayedServer::reap();
     }
+
+    /**
+     * Verifies: [PROTOCOL Errors and notices] [CLIENT Several servers]: a
+     * server is taken for gone by SQLSTATE TBS01 or TBR04 alone, never by
+     * SQLCODE -917, which class 25 has too: a backup's 25000 refusal of a
+     * change, SQLCODE -917, keeps the connection and the host, which the
+     * settings connect to again. Skipped where PHP has no pcntl.
+     *
+     * @throws TurborelException never from the connections kept
+     */
+    #[Test]
+    public function aBackupsRefusalOfAChangeKeepsItsHost(): void
+    {
+        if (!PlayedServer::possible()) {
+            self::markTestSkipped('PHP has no pcntl here');
+        }
+        [$backup, $port] = PlayedServer::listener();
+        PlayedServer::serve($backup, [PlayedServer::ready() . PlayedServer::error('25000', -917, 'a backup takes no change'), PlayedServer::ready()]);
+        $settings = Settings::resolveIn((new Options())->set(Options::HOST, "127.0.0.1:{$port}")->set(Options::USER, 'ann')->set(Options::TLS_MODE, 'disable')
+            ->set(Options::PASSFILE, '/no/such/passfile')->set(Options::CONNECT_TIMEOUT, '5'), static fn(string $name): ?string => null);
+        $first = $settings->connect();
+        self::assertFailure('25000', -917, static fn() => $first->query('INSERT INTO T VALUES (1)'));
+        self::assertSame([false, null], [$first->isLost(), $settings->fences->of("127.0.0.1 (127.0.0.1:{$port})")]);
+        $first->wire()->stream->close();
+        $again = $settings->connect();
+        self::assertSame('ANN', $again->authorization(), 'the host is connected to again');
+        $again->wire()->stream->close();
+        fclose($backup);
+        PlayedServer::reap();
+    }
 }
