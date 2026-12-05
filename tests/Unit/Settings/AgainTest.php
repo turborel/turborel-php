@@ -33,7 +33,8 @@ final class AgainTest extends CodecTestCase
      * round is made again only if a host refused for a reopen, by its
      * SQLSTATE alone, and the wait ends within the connect timeout; never
      * with no timeout, and never for another refusal. Each wait doubles, or
-     * is the round's time if that is longer.
+     * is the round's time if that is longer, and is at least 1 ms, so a
+     * round measured as taking no time does not spin.
      */
     #[Test]
     public function aRoundRefusedForAReopenIsMadeAgainWithinTheTimeout(): void
@@ -46,6 +47,7 @@ final class AgainTest extends CodecTestCase
             self::assertFalse(Again::again([['a', new TurborelException('no', $other, -919)]], 0.0, 0.0, 1.0), $other);
         }
         self::assertSame([0.003, 0.006, 0.02], [Again::pause(0.0, 0.003), Again::pause(0.003, 0.001), Again::pause(0.006, 0.02)]);
+        self::assertSame([0.001, 0.002], [Again::pause(0.0, 0.0), Again::pause(Again::pause(0.0, 0.0), 0.0)], 'a round measured as 0 waits at least 1 ms, then doubles');
     }
 
     /**

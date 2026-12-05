@@ -30,10 +30,16 @@ final class Again
         return $failure->getSqlState() === self::REOPENING;
     }
 
-    /** The wait before the next round, in seconds, after one that took `$round` and the wait `$before`. */
+    /** The least wait, in seconds, so a round measured as taking no time does not make every wait none and spin. */
+    public const float LEAST = 0.001;
+
+    /**
+     * The wait before the next round, in seconds, after one that took `$round` and the wait `$before`: the longer of twice
+     * that wait and the round's time, and at least LEAST.
+     */
     public static function pause(float $before, float $round): float
     {
-        return max($before * 2, $round);
+        return max($before * 2, $round, self::LEAST);
     }
 
     /**
