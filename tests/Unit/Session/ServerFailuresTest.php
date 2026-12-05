@@ -87,4 +87,30 @@ final class ServerFailuresTest extends CodecTestCase
         self::assertSame(0, substr_count((string) stream_get_contents($server), 'VALUES 2'), 'nothing sent after it');
         fclose($server);
     }
+
+    /**
+     * Verifies: [PROTOCOL ChangeUser 'U']: a ChangeUser refused fails the
+     * connection whatever its SQLSTATE: 0P000, a role not granted, as 28000
+     * of credentials refused; every later request fails with the refusal,
+     * nothing sent after it.
+     *
+     * @throws TurborelException never from writing the server's end
+     */
+    #[Test]
+    public function aChangeUserRefusedFailsTheConnection(): void
+    {
+        foreach ([['0P000', -104], ['28000', -919], ['42000', -103]] as [$sqlstate, $sqlcode]) {
+            [$client, $server] = self::sockets();
+            $ready = Frames::frame(Kind::READY, self::writer()->string('ANN')->raw(str_repeat('k', 16))->strings(['change-user'])->string('turborel 0.1.0')->bytesWritten());
+            $refused = Frames::frame(Kind::ERROR, (new Writer())->u32($sqlcode & 0xFFFF_FFFF)->string($sqlstate)->string("refused {$sqlstate}")->flag(false)->flag(false)->flag(false)->bytesWritten());
+            fwrite($server, $ready . $refused);
+            stream_socket_shutdown($server, \STREAM_SHUT_WR);
+            $connection = Connection::open($client, 'ann', new Trust());
+            self::assertFailure($sqlstate, $sqlcode, static fn() => $connection->changeUser('bob', new Trust(), 'PHP_NOPE'));
+            self::assertTrue($connection->isLost(), $sqlstate);
+            self::assertFailure($sqlstate, $sqlcode, static fn() => $connection->query('VALUES 1'));
+            self::assertSame(0, substr_count((string) stream_get_contents($server), 'VALUES 1'), "{$sqlstate}: nothing sent after it");
+            fclose($server);
+        }
+    }
 }
