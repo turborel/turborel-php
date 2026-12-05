@@ -248,7 +248,9 @@ final class PreparingTest extends LiveTestCase
      * objects beside short literals are stored whole; an INSERT's `?` cut
      * to its column completes with warning 01004, its value cut; a query's
      * `?` compared with a column is never cut, so a longer string matches
-     * no row and warns nothing, with ORDER BY or without.
+     * no row and warns nothing, with ORDER BY or without; one past 32767
+     * characters, the longest, is refused with 07006; an UPDATE's cut to its
+     * column warns 01004 too.
      *
      * @throws TurborelException never from the statements
      */
@@ -268,6 +270,16 @@ final class PreparingTest extends LiveTestCase
             $found = $connection->execute($connection->prepare($sql), ['abcdefgh']);
             self::assertSame([[], null], [$found->rows, $connection->warning()], $sql);
         }
+        $equal = $connection->prepare('SELECT V FROM P_CUT WHERE V = ?');
+        self::assertSame([], $connection->execute($equal, [str_repeat('a', 32_767)])->rows, 'the longest is taken');
+        try {
+            $connection->execute($equal, [str_repeat('a', 32_768)]);
+            self::fail('past the longest');
+        } catch (TurborelException $refused) {
+            self::assertSame(['07006', -921], [$refused->getSqlState(), $refused->getSqlCode()]);
+        }
+        $connection->execute($connection->prepare('UPDATE P_CUT SET V = ?'), ['vwxyz123']);
+        self::assertSame(['01004', [['vwxyz']]], [$connection->warning(), $connection->query('SELECT V FROM P_CUT')->rows]);
         $connection->terminate();
     }
 

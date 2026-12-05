@@ -88,6 +88,7 @@ attributes every later Query and Execute carries.
 | SQLSTATE | SQLCODE | When |
 |---|---|---|
 | 07001 | -921 | Values not one for each `?` |
+| 07006 | -921 | A string longer than 32767 characters, or binary data longer than 32767 octets, given for a `?` |
 | 24000 | -501 | A cursor already open, or not open; a statement deallocated or prepared again while its cursor is open |
 | 26000 | -921 | A statement that is no more |
 | 22003 | -301 | A row count or cursor number not a u32 |

@@ -18,7 +18,9 @@ each `?`, in order, and gives its outcome as `query` does. Values not
 one for each `?` fail with SQLSTATE 07001. A string an INSERT assigns
 to a shorter column is cut to it, and the statement completes with
 warning 01004, as `warning()` tells; one compared with a column is never
-cut, so a longer string matches nothing.
+cut, so a longer string matches nothing. A string longer than 32767
+characters, or binary data longer than 32767 octets, the longest a `?`
+takes, is refused with SQLSTATE 07006.
 
 ```php
 $connection->query('CREATE TABLE STAFF (ID INTEGER, NAME VARCHAR(20))');
