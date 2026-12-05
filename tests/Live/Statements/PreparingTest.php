@@ -249,7 +249,8 @@ final class PreparingTest extends LiveTestCase
      * to its column completes with warning 01004, its value cut; a query's
      * `?` compared with a column is never cut, so a longer string matches
      * no row and warns nothing, with ORDER BY or without; one past 32767
-     * characters, the longest, is refused with 07006; an UPDATE's cut to its
+     * characters, or binary data past 32767 octets, the longest, is refused
+     * with 07006; an UPDATE's cut to its
      * column warns 01004 too.
      *
      * @throws TurborelException never from the statements
@@ -275,6 +276,15 @@ final class PreparingTest extends LiveTestCase
         try {
             $connection->execute($equal, [str_repeat('a', 32_768)]);
             self::fail('past the longest');
+        } catch (TurborelException $refused) {
+            self::assertSame(['07006', -921], [$refused->getSqlState(), $refused->getSqlCode()]);
+        }
+        $connection->query('CREATE TABLE P_OCTETS (B VARBINARY(5))');
+        $octets = $connection->prepare('SELECT B FROM P_OCTETS WHERE B = ?');
+        self::assertSame([], $connection->execute($octets, [new Binary(str_repeat("\x01", 32_767))])->rows, 'the longest octets taken');
+        try {
+            $connection->execute($octets, [new Binary(str_repeat("\x01", 32_768))]);
+            self::fail('octets past the longest');
         } catch (TurborelException $refused) {
             self::assertSame(['07006', -921], [$refused->getSqlState(), $refused->getSqlCode()]);
         }
