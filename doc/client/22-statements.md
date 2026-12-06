@@ -85,7 +85,13 @@ not scrollable refuses `$to` (SQLSTATE 42000); not granted `scroll`,
 either fails before anything is sent (SQLSTATE 08006). A transaction's
 end, whatever ends it, closes every cursor opened in it, scrollable or
 not: a `fetch` or `close` of it after fails with SQLSTATE 24000, and
-`openCursor` of its statement opens it anew, with no `close` before. `deallocate` destroys a statement.
+`openCursor` of its statement opens it anew, with no `close` before.
+
+`deallocate` destroys a statement and releases its server resource. A
+`Statement` here is the server's number alone, which the program
+deallocates when done with it, as a connection holds at most
+SERVER.MAX_STATEMENTS, 1024, and refuses one more with TB918; the
+standard API's statement is deallocated as the program lets go of it.
 
 `completed` gives the last statement's completion as a `Completed`:
 `sqlcode()`, `sqlstate()`, `active()`, `isWarning()`, and as granted

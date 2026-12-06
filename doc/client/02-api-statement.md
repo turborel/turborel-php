@@ -59,7 +59,12 @@ type's name as `native_type`, as it was declared, as INTEGER, the whole
 type as SQL writes it as `turborel:decl_type`, as DECIMAL(9,2), the PDO
 type it reads as, its length and precision, and `not_null` among its
 flags where it takes no null.
-`closeCursor` lets its rows go, and closes a scrollable cursor.
+`closeCursor` lets its rows go, and closes a scrollable cursor; the
+statement may be executed again. A prepared statement's server
+resource is released as the program lets go of it, once no variable
+holds it, as PHP frees an object: its cursor closed, then the statement
+deallocated. So a connection that prepares as it goes never holds more
+than SERVER.MAX_STATEMENTS, 1024, which refuses one more with TB918.
 
 A statement prepared with the option ATTR_CURSOR of CURSOR_SCROLL, as
 `$db->prepare($sql, [Pdo::ATTR_CURSOR => Pdo::CURSOR_SCROLL])`, is read

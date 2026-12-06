@@ -68,6 +68,16 @@ abstract class CodecTestCase extends TestCase
     }
 
     /**
+     * Collects what the test left in cycles, as a failure kept for errorInfo holding its statement, so the destructors that
+     * release statements run within the test that made them, not in a later one.
+     */
+    protected function tearDown(): void
+    {
+        gc_collect_cycles();
+        parent::tearDown();
+    }
+
+    /**
      * Both ends of a socket pair: the client's, and the one the test writes as the server.
      *
      * @return array{resource, resource}

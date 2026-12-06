@@ -41,6 +41,7 @@ final class SettingsTest extends CodecTestCase
                 unlink($file);
             }
         }
+        parent::tearDown();
     }
 
     /**

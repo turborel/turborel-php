@@ -246,6 +246,29 @@ final class Statement implements \IteratorAggregate
     }
 
     /**
+     * Releases its prepared statement on the server as the program lets go of it, as PDO frees a statement no variable holds
+     * any more: its scrollable cursor closed, then the statement deallocated, so a connection that prepares as it goes never
+     * holds more than SERVER.MAX_STATEMENTS (TB918). A connection lost, or a failure, leaves nothing to release, and a
+     * destructor raises nothing.
+     */
+    public function __destruct()
+    {
+        if ($this->prepared === null) {
+            return;
+        }
+        $client = $this->connection->client();
+        if ($client->isLost()) {
+            return;
+        }
+        try {
+            $this->scrolling?->replaced();
+            $client->deallocate($this->prepared);
+        } catch (TurborelException) {
+            // The statement is let go of either way; a connection that cannot release it holds it until it ends.
+        }
+    }
+
+    /**
      * Lets its rows go, so it may be executed again, its scrollable cursor closed.
      *
      * @throws TurborelException the Close's failure
