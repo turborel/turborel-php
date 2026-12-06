@@ -43,12 +43,12 @@ final class PlayedServer
 
     /**
      * Plays a server on `$listener` in a child process, answering each connection in turn with its frames of `$answers`, until
-     * they end or five seconds pass with no connection.
+     * they end or five seconds pass with no connection; what each client sent is added to the file `$record`, if named.
      *
      * @param resource     $listener
      * @param list<string> $answers
      */
-    public static function serve(mixed $listener, array $answers): void
+    public static function serve(mixed $listener, array $answers, ?string $record = null): void
     {
         if (pcntl_fork() !== 0) {
             return;
@@ -58,10 +58,13 @@ final class PlayedServer
             if ($client === false) {
                 break;
             }
-            fread($client, 4096);
+            $sent = (string) fread($client, 4096);
             fwrite($client, $answer);
             stream_socket_shutdown($client, \STREAM_SHUT_WR);
-            stream_get_contents($client);
+            $sent .= (string) stream_get_contents($client);
+            if ($record !== null) {
+                file_put_contents($record, $sent, \FILE_APPEND);
+            }
             fclose($client);
         }
         posix_kill(posix_getpid(), \SIGKILL);
@@ -76,24 +79,29 @@ final class PlayedServer
     }
 
     /**
-     * A Ready of ANN, granted `$capabilities`.
+     * A Ready of `$authorization`, granted `$capabilities`.
      *
      * @param list<string> $capabilities
      *
      * @throws TurborelException never, the fields being in range
      */
-    public static function ready(array $capabilities = []): string
+    public static function ready(array $capabilities = [], string $authorization = 'ANN'): string
     {
-        return Frames::frame(Kind::READY, (new Writer())->string('ANN')->raw(str_repeat('k', 16))->strings($capabilities)->string('turborel 0.1.0')->bytesWritten());
+        return Frames::frame(Kind::READY, (new Writer())->string($authorization)->raw(str_repeat('k', 16))->strings($capabilities)->string('turborel 0.1.0')->bytesWritten());
     }
 
     /**
-     * An Error of `$sqlstate` and `$sqlcode`, saying `$message`, its active flag `$active`.
+     * An Error of `$sqlstate` and `$sqlcode`, saying `$message`, its active flag `$active`, its detail, tag 8, `$detail` if any.
      *
      * @throws TurborelException never, the fields being in range
      */
-    public static function error(string $sqlstate, int $sqlcode, string $message, bool $active = false): string
+    public static function error(string $sqlstate, int $sqlcode, string $message, bool $active = false, ?string $detail = null): string
     {
-        return Frames::frame(Kind::ERROR, (new Writer())->u32($sqlcode & 0xFFFF_FFFF)->string($sqlstate)->string($message)->flag(false)->flag(false)->flag($active)->bytesWritten());
+        $writer = (new Writer())->u32($sqlcode & 0xFFFF_FFFF)->string($sqlstate)->string($message)->flag(false)->flag(false)->flag($active);
+        if ($detail !== null) {
+            $writer->u8(8)->string($detail);
+        }
+
+        return Frames::frame(Kind::ERROR, $writer->bytesWritten());
     }
 }

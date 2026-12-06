@@ -29,8 +29,8 @@ scrollable ones too *(extension)*,
 procedures' OUT and INOUT parameters, columns' declared types, large
 objects, bulk copy, by column where the server grants it, import and
 export, settings from a URI, the
-environment and service and password files, the database and role a
-connection opens with *(extension)*, several servers, pipelines
+environment and service and password files, the database, role and
+cluster range a connection opens with *(extension)*, several servers, pipelines
 and pools, and the routine debugger *(extension)*. Closing a connection,
 by `disconnect` or the standard interface's `close`, or letting it go,
 rolls back a transaction open first, as PDO's does; `terminate` ends the

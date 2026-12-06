@@ -82,17 +82,20 @@ final class Options
     /** The setting `role`, as the program, a URI's query and a service file write it. */
     public const string ROLE = 'role';
 
+    /** The setting `range`, as the program, a URI's query and a service file write it. */
+    public const string RANGE = 'range';
+
     /** Every setting's name. */
     public const array KEYS = [self::HOST, self::PORT, self::USER, self::PASSWORD, self::TLS_MODE, self::CHANNEL_BINDING, self::APPLICATION_NAME,
         self::CONNECT_TIMEOUT, self::SERVICE, self::SERVICE_FILE, self::PASSFILE, self::TARGET, self::LOAD_BALANCE, self::TLS_ROOTS,
         self::TLS_SYSTEM_ROOTS, self::TLS_CERTIFICATE, self::TLS_KEY, self::SERVER_NAME, self::TLS_LEAST_VERSION, self::TLS_KEY_EXCHANGE, self::DATABASE,
-        self::ROLE];
+        self::ROLE, self::RANGE];
 
     /** The environment's variables, each the setting it gives. */
     public const array ENVIRONMENT = ['TURBOREL_HOST' => self::HOST, 'TURBOREL_PORT' => self::PORT, 'TURBOREL_USER' => self::USER,
         'TURBOREL_PASSWORD' => self::PASSWORD, 'TURBOREL_TLS_MODE' => self::TLS_MODE, 'TURBOREL_TLS_ROOTS' => self::TLS_ROOTS, 'TURBOREL_APPLICATION_NAME' => self::APPLICATION_NAME,
         'TURBOREL_CONNECT_TIMEOUT' => self::CONNECT_TIMEOUT, 'TURBOREL_SERVICE' => self::SERVICE, 'TURBOREL_SERVICE_FILE' => self::SERVICE_FILE,
-        'TURBOREL_PASSFILE' => self::PASSFILE, 'TURBOREL_DATABASE' => self::DATABASE, 'TURBOREL_ROLE' => self::ROLE];
+        'TURBOREL_PASSFILE' => self::PASSFILE, 'TURBOREL_DATABASE' => self::DATABASE, 'TURBOREL_ROLE' => self::ROLE, 'TURBOREL_RANGE' => self::RANGE];
 
     /** @var array<string, string> the settings, each by its name */
     private array $values = [];

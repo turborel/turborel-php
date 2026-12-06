@@ -56,6 +56,14 @@ final readonly class Offer
         return new self($this->capabilities, [...$this->attributes, [$name, $value]], $this->compressFrom, $this->database, $this->role);
     }
 
+    /** It, with no connection attribute named `$name`. */
+    public function withoutAttribute(string $name): self
+    {
+        $kept = array_values(array_filter($this->attributes, static fn(array $attribute): bool => $attribute[0] !== $name));
+
+        return new self($this->capabilities, $kept, $this->compressFrom, $this->database, $this->role);
+    }
+
     /** It, opening the database `$database`, an identifier as SQL writes it; none, the server's default. */
     public function database(?string $database): self
     {

@@ -40,11 +40,22 @@ final readonly class Failover
     /** The SQLSTATE of a refusal not to be retried, while the database is held REFUSED [PROTOCOL A refusal not to be retried]. */
     private const string NOT_RETRIED = '08T01';
 
+    /** @var \ArrayObject<string, TurborelException> the 08T04 refusal of each target that gave one, not made again in a later round */
+    private \ArrayObject $unbounded;
+
     /** The connection attribute of the program's name. */
     private const string APPLICATION = 'application';
 
+    /** The connection attribute of the range named. */
+    private const string RANGE = 'range';
+
     /** The connections `$settings` make. */
-    public function __construct(private Settings $settings) {}
+    public function __construct(private Settings $settings)
+    {
+        /** @var \ArrayObject<string, TurborelException> $unbounded */
+        $unbounded = new \ArrayObject();
+        $this->unbounded = $unbounded;
+    }
 
     /**
      * A connection to the first server kept.
@@ -82,8 +93,9 @@ final readonly class Failover
         if ($this->settings->loadBalance === LoadBalance::Random) {
             $hosts = (new \Random\Randomizer())->shuffleArray($hosts);
         }
-        // A local socket uses no TLS, so settings of local hosts alone need no authority trusted, whatever the mode.
-        $tcp = array_filter($hosts, static fn(Host $host): bool => !$host->isLocal()) !== [];
+        // A local socket uses no TLS, so settings of local hosts alone need no authority trusted, whatever the mode; a range
+        // named may send the connection on to a node over TCP.
+        $tcp = $this->settings->range !== null || array_filter($hosts, static fn(Host $host): bool => !$host->isLocal()) !== [];
         $tls = $tcp ? Modes::tls($this->settings->tlsMode, $this->settings->tls, $this->settings->tlsOffer) : null;
         $tried = [];
         foreach ($hosts as $host) {
@@ -95,26 +107,83 @@ final readonly class Failover
 
                     continue;
                 }
-                try {
-                    if ($target instanceof TurborelException) {
-                        throw $target;
-                    }
+                if (isset($this->unbounded[$at])) {
+                    // A refusal of 08T04 is not made again in a later round.
+                    $tried[] = [$at, $this->unbounded[$at]];
 
-                    return $this->watched($at, $this->attempt($host, $target));
-                } catch (TurborelException $failure) {
-                    if ($failure->getSqlState() === self::NOT_RETRIED) {
-                        // A refusal not to be retried ends the connecting, as the server told it [CLIENT Several servers].
-                        throw $failure;
-                    }
-                    if (Fences::says($failure)) {
-                        $this->settings->fences->fence($at, $failure->getSqlState());
-                    }
-                    $tried[] = [$at, $failure];
+                    continue;
                 }
+                $reached = $this->reach($host, [$at, $target], $tls);
+                if ($reached instanceof Connection) {
+                    return $reached;
+                }
+                $tried[] = [$at, $reached];
             }
         }
 
         return $tried;
+    }
+
+    /**
+     * A connection to `$host` at its target `$at`, or one a refusal of 08T03 sends it on to; else why none was kept.
+     *
+     * @param array{string, Target|TurborelException} $at
+     *
+     * @throws TurborelException a refusal not to be retried, SQLSTATE 08T01
+     */
+    private function reach(Host $host, array $at, ?Tls $tls): Connection|TurborelException
+    {
+        [$named, $target] = $at;
+        try {
+            if ($target instanceof TurborelException) {
+                throw $target;
+            }
+
+            return $this->watched($named, $this->attempt($host, $target));
+        } catch (TurborelException $refused) {
+            $failure = $this->sent($refused, $tls);
+            if ($failure instanceof Connection) {
+                return $failure;
+            }
+        }
+        if ($failure->getSqlState() === self::NOT_RETRIED) {
+            // A refusal not to be retried ends the connecting, as the server told it [CLIENT Several servers].
+            throw $failure;
+        }
+        if (Fences::says($failure)) {
+            $this->settings->fences->fence($named, $failure->getSqlState());
+        }
+        if ($failure->getSqlState() === Sent::UNBOUNDED) {
+            $this->unbounded[$named] = $failure;
+        }
+
+        return $failure;
+    }
+
+    /**
+     * A connection to the node `$failure` sends it on to, a refusal of 08T03 naming one, sent on again at most HOPS times;
+     * else the last failure (Turborel's RULES.md D3610) [CLIENT Several servers].
+     *
+     * @throws TurborelException never, each failure given back
+     */
+    private function sent(TurborelException $failure, ?Tls $tls): Connection|TurborelException
+    {
+        for ($hop = 0; $hop < Sent::HOPS; ++$hop) {
+            $address = Sent::on($failure);
+            $host = $address === null ? null : Sent::hostOf($address);
+            if ($host === null) {
+                return $failure;
+            }
+            foreach (Addresses::targets($host, $this->settings->tls->serverName, $tls) as [, $target]) {
+                try {
+                    return $target instanceof TurborelException ? throw $target : $this->attempt($host, $target);
+                } catch (TurborelException $next) {
+                    $failure = $next;
+                }
+            }
+        }
+
+        return $failure;
     }
 
     /** `$connection`, made to `$at`, whose server these settings take for gone once it says it serves nothing more. */
@@ -194,8 +263,10 @@ final readonly class Failover
     {
         $name = $this->settings->applicationName;
         $offer = (new Offer())->database($this->settings->database)->role($this->settings->role);
+        $offer = $name === null ? $offer : $offer->attribute(self::APPLICATION, $name);
 
-        return $name === null ? $offer : $offer->attribute(self::APPLICATION, $name);
+        // A range named goes as the attribute `range`, which a node that does not write it refuses with 08T03 (D3610).
+        return $this->settings->range === null ? $offer : $offer->withoutAttribute(self::RANGE)->attribute(self::RANGE, (string) $this->settings->range);
     }
 
     /**

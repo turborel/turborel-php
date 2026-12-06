@@ -85,11 +85,14 @@ final class Capability
     /** A query's cursor opened scrollable, tag 23 on Execute, and moved by a Fetch's orientation, tag 24. */
     public const string SCROLL = 'scroll';
 
+    /** Hello's attribute `range` names the range of a cluster the connection is for, and the client reads a range's bounds. */
+    public const string RANGE = 'range';
+
     /** Every capability, in the spec's order. */
     public const array ALL = [
         self::NOTICES, self::STATUS, self::DIAGNOSTICS, self::DESCRIBE, self::CURSORS, self::PING, self::RESET,
         self::CHANGE_USER, self::QUERY_ATTRIBUTES, self::CONNECTION_ATTRIBUTES, self::MULTI_STATEMENT, self::COMPRESSION,
         self::COMMIT_POSITION, self::COPY, self::ROW_COUNTS, self::GENERATED_VALUES, self::FETCH_ENDS, self::CONDITIONS,
-        self::DECLARED_TYPES, self::PARAMETER_MODES, self::DEBUGGER, self::COLUMNS, self::DATABASE, self::ROLE, self::SCROLL,
+        self::DECLARED_TYPES, self::PARAMETER_MODES, self::DEBUGGER, self::COLUMNS, self::DATABASE, self::ROLE, self::SCROLL, self::RANGE,
     ];
 }

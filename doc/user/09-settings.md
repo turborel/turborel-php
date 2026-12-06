@@ -77,6 +77,17 @@ serve is refused at login (SQLSTATE 08004). A URI of another scheme, of
 a path of more than one segment, of a setting not in Appendix C or of a
 pair without `=` is refused (SQLSTATE 08001).
 
+`range` names the range of a cluster the connection is for, a whole
+number from 1, sent as Hello's attribute `range` *(extension)*. A node
+of the cluster that does not write it refuses with SQLSTATE 08T03, its
+detail the node that does, `host:port`, which is connected to next at
+once, with the same settings, up to three times in a row; a server that
+is no node of a cluster refuses it with 08004. Every connection asks
+for the capability `range`, named or not, as a node whose range keeps
+bounds refuses one that does not with 08T04, which passes for the next
+host and is not tried again in a later round (Turborel's RULES.md D3610
+and D3619).
+
 `role` names the role the session sets as it signs in, as SET ROLE would,
 and a Reset sets it again. A role not granted to the user or to PUBLIC
 refuses the login (SQLSTATE 0P000). A default role the user is granted

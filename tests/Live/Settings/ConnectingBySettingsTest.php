@@ -7,6 +7,7 @@ namespace Turborel\Tests\Live\Settings;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\CoversNamespace;
 use PHPUnit\Framework\Attributes\Test;
+use Turborel\Session\Capability;
 use Turborel\Session\Connection;
 use Turborel\Session\Offer;
 use Turborel\Session\Trust;
@@ -171,6 +172,26 @@ final class ConnectingBySettingsTest extends LiveTestCase
         $socket = $local->connect();
         self::assertSame(['ANN', null], [$socket->authorization(), $socket->wire()->stream->tlsProtocol()], 'a local socket needs no authority');
         $socket->terminate();
+    }
+
+    /**
+     * Verifies: [CLIENT Where settings come from] [PROTOCOL Capabilities] [PROTOCOL Hello 'H']:
+     * a server that is no node of a cluster takes a Hello that asks for
+     * `range` and names none, granting it; one that names a range, `range=1`,
+     * it refuses (SQLSTATE 08004) (Turborel's RULES.md D3610).
+     *
+     * @throws TurborelException never from the connection kept
+     */
+    #[Test]
+    public function aServerOfNoClusterRefusesARangeNamed(): void
+    {
+        $base = (new Options())->set(Options::USER, 'ann')->set(Options::HOST, '127.0.0.1')->set(Options::PORT, (string) LiveServer::PORT)
+            ->set(Options::TLS_MODE, 'disable');
+        self::server();
+        $plain = Settings::resolveIn($base, self::none())->connect();
+        self::assertTrue($plain->has(Capability::RANGE));
+        $plain->terminate();
+        self::assertFailure('08004', -919, static fn(): Connection => Settings::resolveIn((clone $base)->set(Options::RANGE, '1'), self::none())->connect());
     }
 
     /**

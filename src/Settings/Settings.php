@@ -86,6 +86,8 @@ final readonly class Settings
         public ?string $database = null,
         /** The role the session takes as it begins; none, the user's default role. */
         public ?string $role = null,
+        /** The range of a cluster the connection is for, from 1; none names none (Turborel's RULES.md D3610). */
+        public ?int $range = null,
     ) {
         $this->keyCache = new KeyCache();
         $this->fences = new Fences();
@@ -199,7 +201,8 @@ final readonly class Settings
      */
     public function __debugInfo(): array
     {
-        return ['hosts' => $this->hosts, 'user' => $this->user, 'tlsMode' => $this->tlsMode, 'target' => $this->target, 'database' => $this->database, 'role' => $this->role];
+        return ['hosts' => $this->hosts, 'user' => $this->user, 'tlsMode' => $this->tlsMode, 'target' => $this->target, 'database' => $this->database, 'role' => $this->role,
+            'range' => $this->range];
     }
 
     /**
@@ -239,7 +242,23 @@ final readonly class Settings
             ),
             $options->get(Options::DATABASE),
             $options->get(Options::ROLE),
+            self::read($options, Options::RANGE, self::range(...), null),
         );
+    }
+
+    /**
+     * The range `$text`, the value of `$key`, names: a whole number from 1.
+     *
+     * @throws TurborelException SQLSTATE 08001 if it is not one
+     */
+    private static function range(string $key, string $text): int
+    {
+        $digits = Words::trim($text);
+        if (preg_match('/^\+?0*[1-9]\d{0,17}$/D', $digits) !== 1) {
+            throw Invalid::because("{$key} is {$text}, not a whole number from 1");
+        }
+
+        return (int) ltrim($digits, '+');
     }
 
     /**

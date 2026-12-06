@@ -52,6 +52,7 @@ program meets most:
 | 40 | A transaction rollback, as 40001 of a serialization failure or 40002 of a commit that fails; the transaction ended, never run again | no |
 | 42 | A syntax error or access rule violation, run or prepared, as 42000 of a table not defined; its SQLCODE tells which rule | no |
 | TB | turborel's own: TB920, SQLCODE -920, a statement cancelled; TBR01, SQLCODE -920, a replica that had not applied REPLICATION.READ_AFTER's position in time; TBD01, SQLCODE -910, a debugger's request its target's state does not allow *(extension)*; TB911, a conflict, the statement undone and the transaction going on; TB918, a limit spent; TB910, TB912, TB914, TB915 and TB916 as the server sends them | no |
+| 08T03, 08T04 | SQLCODE -919: a node of a cluster that does not write the range named, its detail the node that does, which settings follow up to three times; a node whose range keeps bounds refusing a Hello that does not ask for `range`, passed for the next host (Turborel's RULES.md D3610, D3619) | yes |
 | TBS01, TBR04 | SQLCODE -917: a database fenced, or a member removed from its replica group, which serves nothing more; settings pass that server for the next host | yes |
 
 A notice of the server's own comes as a `Turborel\Session\Notice`, never
