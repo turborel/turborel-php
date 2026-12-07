@@ -132,7 +132,9 @@ next. A refusal not to be retried, SQLSTATE 08T01, sent while the
 database is held REFUSED, ends the connecting at once, as the server
 told it, and no other host is tried. A login refused as the database is
 opened again in place, SQLSTATE 08T02, as a replica's node starts, is
-deposed or takes over, passes once it is open: a round of the hosts
+deposed or takes over, passes once it is open, and so does one refused
+while a replica's database made anew, or whose log was lost, awaits its
+group's state, once that state is installed: a round of the hosts
 that kept none, one refusing so, is made again after a wait, each twice
 the one before and at least as long as the round took, all within
 `connect_timeout` from the first round. With `connect_timeout=0` no

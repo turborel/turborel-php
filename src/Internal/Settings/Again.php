@@ -10,7 +10,9 @@ use Turborel\TurborelException;
  * Connecting again to a server whose database is opened again in place,
  * as turborel-client's `failover/again.rs` does [CLIENT Several servers].
  * Such a server refuses a login with SQLSTATE 08T02 until the database is
- * open, as its node starts, is deposed or takes over, and then takes it.
+ * open, as its node starts, is deposed or takes over, or, of a replica's
+ * database made anew or whose log was lost, until its group's state is
+ * installed, and then takes it.
  * So a round of the hosts that kept none, one of them refusing so, is made
  * again within the connect timeout. Each wait is the longer of twice the
  * one before and the time the round took, so the rounds cost the server no

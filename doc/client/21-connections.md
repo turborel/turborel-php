@@ -97,7 +97,7 @@ their slow derivation; `lookups()` counts its hits and misses.
 | 08T04 | -919 | A node whose range keeps bounds, refusing a Hello that does not ask for `range`: settings pass it for the next host and do not try it again in a later round (D3619) |
 | 53100 | -918 | A login refused as the database waits for room under its STORAGE.MAX_BYTES: settings try the next host, and make no round again for it |
 | 28T02 | -104 | A statement on a compute node whose certificate binds it to other ranges: of class 28 with another SQLCODE than -919, so the connection is kept (Turborel's RULES.md D3720) |
-| 08T02 | -919 | A login refused while the database is opened again in place, as a replica's node starts, is deposed or takes over; settings make their round of the hosts again within the connect timeout |
+| 08T02 | -919 | A login refused while the database is opened again in place, as a replica's node starts, is deposed or takes over, or while a replica's database made anew, or whose log was lost, awaits its group's state; settings make their round of the hosts again within the connect timeout |
 | 0P000 | -104 | A role named at login or by `changeUser` not granted to the user or to PUBLIC; the connection closed |
 | 08006 | -919 | The server not reached, TLS failing, a wait run out, a reply that cannot be read, a capability not granted, or the connection lost |
 | 40002 | -913 | Terminate's commit failing |
