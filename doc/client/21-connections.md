@@ -94,7 +94,8 @@ their slow derivation; `lookups()` counts its hits and misses.
 | TBS01 | -917 | The database fenced, its store's directory taken by a newer opener: it serves nothing more, so the connection is lost, and settings pass that server from then on |
 | TBR04 | -917 | A member removed from its replica group: as TBS01 |
 | 08T03 | -919 | A node of a cluster that does not write the range named: settings follow its detail, `host:port`, up to three times in a row (Turborel's RULES.md D3610) |
-| 08T04 | -919 | A node whose range keeps bounds, refusing a Hello that does not ask for `range`: settings pass it for the next host and do not try it again in a later round (D3619) |
+| 08T05 | -919 | A node of a cluster serving several ranges with no default range, the connection naming no range and no database: its message names the ranges, and settings try the next host (Turborel's RULES.md D3619) |
+| 25007 | -918 | A transaction over ranges whose branch on another range would change both definitions and rows: of class 25, the connection kept |
 | 53100 | -918 | A login refused as the database waits for room under its STORAGE.MAX_BYTES: settings try the next host, and make no round again for it |
 | 28T02 | -104 | A statement on a compute node whose certificate binds it to other ranges: of class 28 with another SQLCODE than -919, so the connection is kept (Turborel's RULES.md D3720) |
 | 08T02 | -919 | A login refused while the database is opened again in place, as a replica's node starts, is deposed or takes over, or while a replica's database made anew, or whose log was lost, awaits its group's state; settings make their round of the hosts again within the connect timeout |

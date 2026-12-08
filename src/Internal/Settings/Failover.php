@@ -40,9 +40,6 @@ final readonly class Failover
     /** The SQLSTATE of a refusal not to be retried, while the database is held REFUSED [PROTOCOL A refusal not to be retried]. */
     private const string NOT_RETRIED = '08T01';
 
-    /** @var \ArrayObject<string, TurborelException> the 08T04 refusal of each target that gave one, not made again in a later round */
-    private \ArrayObject $unbounded;
-
     /** The connection attribute of the program's name. */
     private const string APPLICATION = 'application';
 
@@ -50,12 +47,7 @@ final readonly class Failover
     private const string RANGE = 'range';
 
     /** The connections `$settings` make. */
-    public function __construct(private Settings $settings)
-    {
-        /** @var \ArrayObject<string, TurborelException> $unbounded */
-        $unbounded = new \ArrayObject();
-        $this->unbounded = $unbounded;
-    }
+    public function __construct(private Settings $settings) {}
 
     /**
      * A connection to the first server kept.
@@ -107,12 +99,6 @@ final readonly class Failover
 
                     continue;
                 }
-                if (isset($this->unbounded[$at])) {
-                    // A refusal of 08T04 is not made again in a later round.
-                    $tried[] = [$at, $this->unbounded[$at]];
-
-                    continue;
-                }
                 $reached = $this->reach($host, [$at, $target], $tls);
                 if ($reached instanceof Connection) {
                     return $reached;
@@ -152,9 +138,6 @@ final readonly class Failover
         }
         if (Fences::says($failure)) {
             $this->settings->fences->fence($named, $failure->getSqlState());
-        }
-        if ($failure->getSqlState() === Sent::UNBOUNDED) {
-            $this->unbounded[$named] = $failure;
         }
 
         return $failure;

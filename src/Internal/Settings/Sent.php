@@ -21,9 +21,6 @@ final class Sent
     /** The SQLSTATE of a range another node writes. */
     public const string ELSEWHERE = '08T03';
 
-    /** The SQLSTATE of a Hello that does not ask for `range`, refused by a node whose range keeps bounds. */
-    public const string UNBOUNDED = '08T04';
-
     /** The most times one host's connection is sent on to another node. */
     public const int HOPS = 3;
 

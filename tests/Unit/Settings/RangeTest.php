@@ -21,7 +21,8 @@ use Turborel\TurborelException;
  * The range of a cluster a connection is for (Turborel's RULES.md D3610,
  * D3619): the capability `range` asked by every Hello, the setting
  * `range` sent as Hello's attribute, a refusal of 08T03 followed to the
- * node it names, and 08T04 passed for the next host.
+ * node it names, and 08T05, no range or database named on a node of
+ * several ranges, passed for the next host as any refusal.
  */
 #[CoversNamespace('Turborel\Settings')]
 #[CoversNamespace('Turborel\Session')]
@@ -111,20 +112,33 @@ final class RangeTest extends CodecTestCase
     }
 
     /**
-     * Verifies: [CLIENT Several servers] [PROTOCOL Errors and notices]: 08T04
-     * passes for the next host, and is not made again in a later round, as
-     * one of 08T02 beside it makes. Skipped where PHP has no pcntl.
+     * Verifies: [CLIENT Several servers] [PROTOCOL Errors and notices]: 08T05,
+     * a node of several ranges with no default range and a connection naming
+     * none, is a refusal like any other: the next host is tried, and of the
+     * last, the server's own message is given. 08T04 is no longer one the
+     * driver knows, passed as any refusal (Turborel's RULES.md D3619).
+     * Skipped where PHP has no pcntl.
      *
      * @throws TurborelException never from the connection kept
      */
     #[Test]
-    public function anEightT04IsNotMadeAgainInALaterRound(): void
+    public function anEightT05PassesToTheNextHost(): void
     {
         self::played();
-        $bounded = self::serving([PlayedServer::error('08T04', -919, 'this range keeps bounds: ask for range'), PlayedServer::ready([], 'BOUNDED')]);
-        $opening = self::serving([PlayedServer::error('08T02', -919, 'the database is opening'), PlayedServer::ready([], 'OPENED')]);
-        self::assertSame('OPENED', self::kept(self::settings("127.0.0.1:{$bounded},127.0.0.1:{$opening}")));
-        self::assertFailure('08T04', -919, static fn() => self::settings('127.0.0.1:' . self::serving([PlayedServer::error('08T04', -919, 'bounds')]))->connect());
+        $several = PlayedServer::error('08T05', -919, 'this node serves ranges 1, 2 and has no default range: name one, or a database');
+        self::assertSame('NEXT', self::kept(self::settings('127.0.0.1:' . self::serving([$several]) . ',127.0.0.1:' . self::serving([PlayedServer::ready([], 'NEXT')]))));
+        try {
+            self::settings('127.0.0.1:' . self::serving([$several]))->connect();
+            self::fail('refused');
+        } catch (TurborelException $refused) {
+            self::assertSame(
+                ['08T05', -919, 'this node serves ranges 1, 2 and has no default range: name one, or a database'],
+                [$refused->getSqlState(), $refused->getSqlCode(), $refused->getMessage()],
+            );
+        }
+        $old = PlayedServer::error('08T04', -919, 'an old refusal');
+        self::assertSame('AGAIN', self::kept(self::settings('127.0.0.1:' . self::serving([$old, PlayedServer::ready([], 'AGAIN')]) . ',127.0.0.1:'
+            . self::serving([PlayedServer::error('08T02', -919, 'the database is opening'), PlayedServer::error('08T02', -919, 'opening')]))), 'tried again in a later round as any refusal');
         PlayedServer::reap();
     }
 

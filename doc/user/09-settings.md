@@ -83,10 +83,14 @@ of the cluster that does not write it refuses with SQLSTATE 08T03, its
 detail the node that does, `host:port`, which is connected to next at
 once, with the same settings, up to three times in a row; a server that
 is no node of a cluster refuses it with 08004. Every connection asks
-for the capability `range`, named or not, as a node whose range keeps
-bounds refuses one that does not with 08T04, which passes for the next
-host and is not tried again in a later round (Turborel's RULES.md D3610
-and D3619).
+for the capability `range`, named or not (Turborel's RULES.md D3610 and
+D3619). On a compute node or a follower, a connection naming no range
+and no database enters the node's default range, CLUSTER.DEFAULT_RANGE,
+and each range is a database named `RANGE_n`, so
+`turborel://app@follower1:7422/RANGE_1` names range 1 by its database.
+A node serving several ranges with no default range refuses a
+connection naming neither with SQLSTATE 08T05, its message naming the
+ranges it serves, and settings try the next host as for any refusal.
 
 `role` names the role the session sets as it signs in, as SET ROLE would,
 and a Reset sets it again. A role not granted to the user or to PUBLIC
