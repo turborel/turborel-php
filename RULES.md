@@ -361,6 +361,8 @@ only because git runs hooks as scripts. CI runs it on Linux, macOS and
 Windows, over every runtime D3 supports, with the live tests against the
 nightly image and coverage on Linux. Every action is pinned by its full
 commit SHA, its version in a comment, and Dependabot proposes each bump.
+No dependency takes a release under 14 days old: Dependabot's cooldown
+of 14 days proposes none sooner.
 
 `composer verify` validates composer.json, then runs the formatter,
 PHP-CS-Fixer (D10); the checks tool, `tools/`, which measures function
