@@ -53,7 +53,10 @@ are given: then the driver bounds the login's by `connect` and each
 after by `read`, and `setReadTimeout` changes it. Of a TLS stream opened
 with the `ssl` option `capture_peer_cert`,
 `$scram->bind(TlsChannel::of($stream))` binds SCRAM-SHA-256-PLUS first.
-Such a connection has no target, so no canceller.
+Such a connection has no target, so no canceller. A `Canceller`'s `cancel` returns once the server has
+closed the cancel's connection, so the statement after it is never
+cancelled; one not confirmed so fails (08006) and loses the connection
+it was for, as its Cancel may still arrive.
 
 `authorization` and `server` give what Ready told: the session's
 authorization identifier and the server's product. `granted` lists the

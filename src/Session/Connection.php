@@ -95,10 +95,8 @@ final class Connection
      * server, as `$user`, proved by `$mechanism`, asking what `$offer` asks
      * [CLIENT Connecting]. Its maker answers for its privacy; of a TLS
      * stream, bind SCRAM first by `$mechanism->bind(TlsChannel::of($stream))`.
-     * Its waits, Terminate's too, are as its maker set them, unless
-     * `$timeouts` are given: then the driver bounds the login's by
-     * `connect` and each after by `read`, settable as a connection's
-     * [CLIENT Timeouts]. It cannot be reached again, so has no canceller.
+     * Its waits, Terminate's too, are as its maker set them, unless `$timeouts` are given: then the driver bounds the login's
+     * by `connect` and each after by `read` [CLIENT Timeouts]. It cannot be reached again, so has no canceller.
      *
      * @param resource $stream
      *
@@ -213,7 +211,9 @@ final class Connection
     /** What cancels the statement this connection runs, from elsewhere, over a connection of its own; none of a stream the program opened [CLIENT Running statements]. */
     public function canceller(): ?Canceller
     {
-        return $this->target === null ? null : new Canceller($this->target, $this->key);
+        $wire = $this->wire;
+
+        return $this->target === null ? null : new Canceller($this->target, $this->key, static fn(TurborelException $why) => $wire->lostBy(Canceller::unconfirmed($why)));
     }
 
     /**

@@ -18,6 +18,9 @@ use Turborel\TurborelException;
  */
 final class PlayedServer
 {
+    /** An answer of nothing, the connection held two seconds before it is closed. */
+    public const string HOLD = "\0hold";
+
     /**
      * Whether a server can be played here.
      */
@@ -59,7 +62,11 @@ final class PlayedServer
                 break;
             }
             $sent = (string) fread($client, 4096);
-            fwrite($client, $answer);
+            if ($answer === self::HOLD) {
+                sleep(2);
+            } else {
+                fwrite($client, $answer);
+            }
             stream_socket_shutdown($client, \STREAM_SHUT_WR);
             $sent .= (string) stream_get_contents($client);
             if ($record !== null) {

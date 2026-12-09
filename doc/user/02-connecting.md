@@ -153,5 +153,16 @@ connection to the same server, made as the first was, which sends the
 session's cancel key and is closed. The statement fails with SQLCODE
 -920, SQLSTATE TB920, and the session goes on. A cancel gives up after
 10 seconds, or the limit `cancel` takes. PHP runs one thread, so a
-program cancels from another process, or between sending a request and
-reading its reply.
+program cancels from a signal handler, another process, or between
+sending a request and reading its reply.
+
+A cancel names the session, not a statement, so one that reached the
+server after its statement ended would cancel the next. `cancel`
+therefore returns only once the server has closed the cancel's
+connection, having acted on it, and the connection goes on: the
+statement after it is never cancelled. A cancel the server does not
+confirm so, unreached or not closed in time, fails (SQLSTATE 08006) and
+loses the connection it was for, which runs no statement after. A
+program cancelling from another process waits for that process's
+`cancel` to return before it runs its next statement on the
+connection.
